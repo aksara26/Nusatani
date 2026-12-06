@@ -132,7 +132,10 @@
       </div>
       <div class="card-body">
         <p class="small mb-2">{{ order.delivery.get_status_display|nt_chip|safe }}</p>
-        <a class="btn btn-sm btn-outline-primary" href="{% url 'deliveries:detail' order.delivery.pk %}">Lihat pengiriman</a>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'deliveries:detail' order.delivery.pk %}">Lihat pengiriman</a>
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'deliveries:track' order.delivery.pk %}">Lacak paket</a>
+        </div>
       </div>
     </div>
     {% endif %}

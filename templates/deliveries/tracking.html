@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load dashboard_icons %}
+
+{% block title %}Lacak {{ order.order_number }} — NusaTani{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'deliveries:list' %}">Pengiriman</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'deliveries:detail' delivery.pk %}">Detail pengiriman</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Lacak</li>
+  </ol>
+</nav>
+
+<div class="page-header">
+  <div class="page-header-title">
+    <h1 class="h3 mb-1">Lacak Pengiriman</h1>
+    <p class="small text-muted mb-0">
+      Pelacakan simulasi untuk pesanan {{ order.order_number }}. Belum terhubung ke penyedia 3PL nyata.
+    </p>
+  </div>
+  <div class="page-header-actions">
+    {{ delivery.get_status_display|nt_chip|safe }}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-8">
+    <div class="card mb-4">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+          <div>
+            <div class="small text-uppercase fw-semibold" style="letter-spacing:0.08em;color:var(--muted);">Nomor pelacakan</div>
+            <div class="fw-bold" style="font-size:1.15rem;letter-spacing:0.02em;">
+              {{ delivery.tracking_number|default:"Belum tersedia" }}
+            </div>
+          </div>
+          <div class="text-lg-end">
+            <div class="small text-uppercase fw-semibold" style="letter-spacing:0.08em;color:var(--muted);">Estimasi tiba</div>
+            <div class="fw-bold">{{ eta|date:"d M Y H:i" }}</div>
+          </div>
+        </div>
+
+        <hr>
+
+        <div class="d-flex align-items-center gap-2 small text-muted">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-truck"/></svg>
+          <span>{{ delivery.courier_name }}</span>
+          <span aria-hidden="true">·</span>
+          <span>Pengiriman simulasi</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="h6 fw-bold mb-0">Perjalanan paket</h2>
+      </div>
+      <div class="card-body">
+        <ol class="list-unstyled mb-0">
+          {% for step in steps %}
+          <li class="d-flex gap-3 {% if not forloop.last %}pb-4{% endif %}">
+            <div class="flex-shrink-0" aria-hidden="true">
+              {% if step.done %}
+              <span class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width:32px;height:32px;background:var(--primary);color:#fff;">
+                <svg class="icon" width="16" height="16"><use href="#icon-check"/></svg>
+              </span>
+              {% else %}
+              <span class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width:32px;height:32px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);">
+                <svg class="icon" width="16" height="16"><use href="#icon-package"/></svg>
+              </span>
+              {% endif %}
+            </div>
+            <div class="flex-grow-1">
+              <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+                <div class="fw-semibold">{{ step.label }}</div>
+                <span class="chip {% if step.done %}chip--selesai{% else %}chip--netral{% endif %}">
+                  {% if step.done and step.at %}{{ step.at|date:"d M Y H:i" }}{% else %}Menunggu{% endif %}
+                </span>
+              </div>
+              <div class="small text-muted">{{ step.description }}</div>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+    </div>
+
+    <div class="alert alert-info small mt-4 mb-0" role="note">
+      <strong>Simulasi:</strong> nomor pelacakan, kurir, dan estimasi tiba dihitung dari data demo
+      NusaTani. Aplikasi belum terintegrasi dengan layanan 3PL seperti JNE, SiCepat, atau Anteraja.
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card mb-4">
+      <div class="card-header">
+        <h2 class="h6 fw-bold mb-0">Ringkasan pesanan</h2>
+      </div>
+      <div class="card-body">
+        <dl class="row mb-0 small">
+          <dt class="col-5 text-muted">No. pesanan</dt>
+          <dd class="col-7">{{ order.order_number }}</dd>
+          <dt class="col-5 text-muted">Petani</dt>
+          <dd class="col-7">{{ order.farmer.username }}</dd>
+          <dt class="col-5 text-muted">Pembeli</dt>
+          <dd class="col-7">{{ order.buyer.username }}</dd>
+          <dt class="col-5 text-muted">Status pesanan</dt>
+          <dd class="col-7">{{ order.get_status_display }}</dd>
+          <dt class="col-5 text-muted">Status kirim</dt>
+          <dd class="col-7 mb-0">{{ delivery.get_status_display }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body d-grid gap-2">
+        <a class="btn btn-primary" href="{% url 'deliveries:detail' delivery.pk %}">Detail pengiriman</a>
+        <a class="btn btn-outline-primary" href="{% url 'orders:detail' order.pk %}">Detail pesanan</a>
+        <a class="btn btn-outline-secondary" href="{% url 'deliveries:list' %}">Kembali ke daftar</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

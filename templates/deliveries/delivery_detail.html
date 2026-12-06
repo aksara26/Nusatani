@@ -19,6 +19,10 @@
   </div>
   <div class="page-header-actions">
     {{ delivery.get_status_display|nt_chip|safe }}
+    <a class="btn btn-sm btn-outline-primary ms-2" href="{% url 'deliveries:track' delivery.pk %}">
+      <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-truck"/></svg>
+      Lacak
+    </a>
   </div>
 </div>
 

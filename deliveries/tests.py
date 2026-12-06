@@ -110,3 +110,58 @@ class DeliveryFlowTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Delivery.objects.get(pk=delivery.pk).status, DeliveryStatus.DIKIRIM.value)
         self.assertEqual(Order.objects.get(pk=order.pk).status, OrderStatus.DALAM_PENGIRIMAN.value)
+
+    def make_delivery(self):
+        order = self.make_order()
+        self.client.login(username="petaniuji", password="password123")
+        self.client.post(
+            reverse("deliveries:prepare", args=[order.pk]),
+            {"courier_name": "Kurir Lacak", "tracking_number": "TRACK-LACAK", "notes": ""},
+        )
+        self.client.logout()
+        return Delivery.objects.get(order=order)
+
+    def test_track_visible_to_farmer_and_buyer(self):
+        delivery = self.make_delivery()
+        url = reverse("deliveries:track", args=[delivery.pk])
+        for username in ("petaniuji", "konsumenuji"):
+            self.client.login(username=username, password="password123")
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200, username)
+            self.assertContains(response, "Lacak Pengiriman")
+            self.assertContains(response, "TRACK-LACAK")
+            self.client.logout()
+
+    def test_track_visible_to_qc_and_superuser(self):
+        delivery = self.make_delivery()
+        User.objects.create_user(username="qcuji", password="password123", role="qc")
+        User.objects.create_superuser(username="adminuji", password="password123", email="a@example.com")
+        url = reverse("deliveries:track", args=[delivery.pk])
+        for username in ("qcuji", "adminuji"):
+            self.client.login(username=username, password="password123")
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200, username)
+            self.client.logout()
+
+    def test_track_denied_to_unrelated_user(self):
+        delivery = self.make_delivery()
+        User.objects.create_user(username="lainnya", password="password123", role="consumer")
+        self.client.login(username="lainnya", password="password123")
+        response = self.client.get(reverse("deliveries:track", args=[delivery.pk]))
+        self.assertEqual(response.status_code, 403)
+
+    def test_track_requires_login(self):
+        delivery = self.make_delivery()
+        response = self.client.get(reverse("deliveries:track", args=[delivery.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("accounts:login"), response.url)
+
+    def test_track_shows_eta_and_timeline(self):
+        delivery = self.make_delivery()
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.get(reverse("deliveries:track", args=[delivery.pk]))
+        self.assertContains(response, "Estimasi tiba")
+        self.assertContains(response, "Perjalanan paket")
+        self.assertContains(response, "Disiapkan")
+        self.assertContains(response, "Dikirim")
+        self.assertContains(response, "Diterima")

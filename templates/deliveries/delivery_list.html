@@ -35,7 +35,10 @@
             <td data-label="Kurir">{{ delivery.courier_name }}</td>
             <td data-label="Status">{{ delivery.get_status_display|nt_chip|safe }}</td>
             <td class="text-end" data-label="Aksi">
-              <a class="btn btn-sm btn-outline-primary" href="{% url 'deliveries:detail' delivery.pk %}">Detail</a>
+              <div class="d-inline-flex gap-2">
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'deliveries:detail' delivery.pk %}">Detail</a>
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'deliveries:track' delivery.pk %}">Lacak</a>
+              </div>
             </td>
           </tr>
           {% endfor %}

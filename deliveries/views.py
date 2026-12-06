@@ -1,5 +1,7 @@
 """Penyiapan dan pembaruan status pengiriman simulasi."""
 
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -49,8 +51,8 @@ def prepare(request, pk):
     )
 
 
-@login_required
-def detail(request, pk):
+def _permitted_delivery(request, pk):
+    """Ambil pengiriman dan pastikan pengguna berhak melihatnya."""
     delivery = get_object_or_404(
         Delivery.objects.select_related("order__buyer", "order__farmer"), pk=pk
     )
@@ -62,12 +64,70 @@ def detail(request, pk):
     )
     if not permitted:
         raise PermissionDenied("Anda tidak memiliki akses ke pengiriman ini.")
+    return delivery
+
+
+@login_required
+def detail(request, pk):
+    delivery = _permitted_delivery(request, pk)
+    order = delivery.order
     return render(
         request,
         "deliveries/delivery_detail.html",
         {
             "delivery": delivery,
             "order": order,
+            "is_farmer": order.farmer_id == request.user.pk or request.user.is_superuser,
+        },
+    )
+
+
+@login_required
+def track(request, pk):
+    """Halaman pelacakan pengiriman simulasi bergaya 3PL.
+
+    Tidak ada integrasi 3PL nyata: status dan estimasi tiba dihitung dari data
+    pengiriman yang sudah ada di database.
+    """
+    delivery = _permitted_delivery(request, pk)
+    order = delivery.order
+
+    if delivery.status == DeliveryStatus.DITERIMA.value and delivery.received_at:
+        eta = delivery.received_at
+    elif delivery.status == DeliveryStatus.DIKIRIM.value:
+        base = delivery.sent_at or delivery.updated_at
+        eta = base + timedelta(days=1)
+    else:
+        eta = delivery.created_at + timedelta(days=2)
+
+    steps = [
+        {
+            "label": "Disiapkan",
+            "description": "Paket lolos QC dan diserahkan ke kurir.",
+            "at": delivery.created_at,
+            "done": True,
+        },
+        {
+            "label": "Dikirim",
+            "description": "Kurir membawa paket menuju alamat pembeli.",
+            "at": delivery.sent_at,
+            "done": delivery.status in {DeliveryStatus.DIKIRIM.value, DeliveryStatus.DITERIMA.value},
+        },
+        {
+            "label": "Diterima",
+            "description": "Paket diterima dan pesanan selesai.",
+            "at": delivery.received_at,
+            "done": delivery.status == DeliveryStatus.DITERIMA.value,
+        },
+    ]
+    return render(
+        request,
+        "deliveries/tracking.html",
+        {
+            "delivery": delivery,
+            "order": order,
+            "steps": steps,
+            "eta": eta,
             "is_farmer": order.farmer_id == request.user.pk or request.user.is_superuser,
         },
     )

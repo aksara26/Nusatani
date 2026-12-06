@@ -15,6 +15,11 @@ urlpatterns = [
         TemplateView.as_view(template_name="image_credits.html"),
         name="image_credits",
     ),
+    path(
+        "tentang/",
+        TemplateView.as_view(template_name="about.html"),
+        name="about",
+    ),
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
     path("products/", include("products.urls")),

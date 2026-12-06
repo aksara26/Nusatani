@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Tentang NusaTani{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <img src="{% static 'images/logo-mark.svg' %}" width="56" height="56" alt="" aria-hidden="true">
+      <div>
+        <div class="fw-bold" style="font-size:1.5rem;letter-spacing:-0.02em;color:var(--heading);">NusaTani</div>
+        <div class="small text-uppercase fw-semibold" style="letter-spacing:0.1em;color:var(--muted);">Microgreens Nusantara</div>
+      </div>
+    </div>
+    <h1 class="h3 mb-1">Tentang NusaTani</h1>
+    <p class="small text-muted mb-0">
+      Marketplace microgreens yang menghubungkan petani lokal, HOREKA, dan konsumen rumah tangga.
+    </p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-7">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="h5 fw-bold mb-2">Apa itu NusaTani?</h2>
+        <p style="color:var(--muted);">
+          NusaTani adalah wadah bagi petani microgreens Nusantara untuk menjual hasil panen segar
+          langsung ke hotel, restoran, kafe (HOREKA), dan konsumen rumah tangga. Setiap produk
+          melewati pemeriksaan kualitas sebelum dikirim, sehingga pembeli mendapat kesegaran yang
+          bisa dipercaya.
+        </p>
+        <p class="mb-0" style="color:var(--muted);">
+          Kami percaya hasil pertanian lokal layak mendapat akses pasar yang adil, transparan,
+          dan mudah dijangkau.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-lg-5">
+    <div class="card h-100" style="background:var(--primary-faint);">
+      <div class="card-body">
+        <h2 class="h5 fw-bold mb-2">Nilai yang kami jaga</h2>
+        <ul class="mb-0 ps-3" style="color:var(--muted);">
+          <li class="mb-2"><strong style="color:var(--heading);">Segar &amp; lokal</strong> — dipanen dari petani mitra.</li>
+          <li class="mb-2"><strong style="color:var(--heading);">Terpercaya</strong> — ada pemeriksaan kualitas (QC).</li>
+          <li class="mb-2"><strong style="color:var(--heading);">Transparan</strong> — harga dan status pesanan jelas.</li>
+          <li><strong style="color:var(--heading);">Bertumbuh bersama</strong> — petani, mentor, dan mitra bank.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-body">
+    <h2 class="h5 fw-bold mb-3">Cara kerja</h2>
+    <div class="row g-3">
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="p-3 h-100" style="border:1px solid var(--border);border-radius:var(--radius-control);background:var(--surface-2);">
+          <div class="small fw-bold mb-1" style="color:var(--accent);">01 · Petani</div>
+          <div class="fw-semibold mb-1">Panen &amp; unggah</div>
+          <p class="small mb-0" style="color:var(--muted);">Petani menambahkan produk microgreens beserta stoknya.</p>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="p-3 h-100" style="border:1px solid var(--border);border-radius:var(--radius-control);background:var(--surface-2);">
+          <div class="small fw-bold mb-1" style="color:var(--accent);">02 · QC</div>
+          <div class="fw-semibold mb-1">Pemeriksaan kualitas</div>
+          <p class="small mb-0" style="color:var(--muted);">Petugas QC memeriksa kesegaran, kebersihan, dan kesesuaian berat.</p>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="p-3 h-100" style="border:1px solid var(--border);border-radius:var(--radius-control);background:var(--surface-2);">
+          <div class="small fw-bold mb-1" style="color:var(--accent);">03 · Pengiriman</div>
+          <div class="fw-semibold mb-1">Kurir simulasi</div>
+          <p class="small mb-0" style="color:var(--muted);">Pesanan disiapkan dan status pengiriman dipantau sampai diterima.</p>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="p-3 h-100" style="border:1px solid var(--border);border-radius:var(--radius-control);background:var(--surface-2);">
+          <div class="small fw-bold mb-1" style="color:var(--accent);">04 · Pembeli</div>
+          <div class="fw-semibold mb-1">Terima &amp; nikmati</div>
+          <p class="small mb-0" style="color:var(--muted);">HOREKA dan konsumen menerima microgreens segar di dapur mereka.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-body">
+    <h2 class="h5 fw-bold mb-3">Peran di NusaTani</h2>
+    <div class="row g-3">
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="d-flex gap-3">
+          <span class="kpi-icon"><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#icon-sprout"/></svg></span>
+          <div>
+            <div class="fw-semibold">Petani</div>
+            <p class="small mb-0" style="color:var(--muted);">Mengelola produk, pesanan masuk, aset, dan performa usaha.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="d-flex gap-3">
+          <span class="kpi-icon"><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#icon-utensils"/></svg></span>
+          <div>
+            <div class="fw-semibold">HOREKA</div>
+            <p class="small mb-0" style="color:var(--muted);">Pre-order dan pembelian surplus untuk kebutuhan dapur usaha.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="d-flex gap-3">
+          <span class="kpi-icon"><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#icon-shopping-bag"/></svg></span>
+          <div>
+            <div class="fw-semibold">Konsumen</div>
+            <p class="small mb-0" style="color:var(--muted);">Belanja microgreens segar untuk kebutuhan rumah tangga.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="d-flex gap-3">
+          <span class="kpi-icon"><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#icon-clipboard-check"/></svg></span>
+          <div>
+            <div class="fw-semibold">Quality Control</div>
+            <p class="small mb-0" style="color:var(--muted);">Memeriksa kelayakan produk sebelum masuk proses pengiriman.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="d-flex gap-3">
+          <span class="kpi-icon"><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#icon-graduation-cap"/></svg></span>
+          <div>
+            <div class="fw-semibold">Mentor</div>
+            <p class="small mb-0" style="color:var(--muted);">Mendampingi petani dan mencatat kegiatan budidaya.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="d-flex gap-3">
+          <span class="kpi-icon"><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#icon-landmark"/></svg></span>
+          <div>
+            <div class="fw-semibold">BANKKU</div>
+            <p class="small mb-0" style="color:var(--muted);">Memantau performa usaha dan indikator pembiayaan petani.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="alert alert-info mt-4 mb-0" role="note">
+  <strong>Catatan MVP:</strong> transaksi, kurir, dan penilaian pembiayaan di NusaTani masih berupa simulasi.
+  Halaman ini menjelaskan cara kerja produk, bukan penawaran komersial final.
+</div>
+
+<div class="d-flex flex-wrap gap-2 mt-4">
+  <a class="btn btn-primary" href="{% url 'accounts:guide' %}">Lihat panduan</a>
+  <a class="btn btn-outline-primary" href="{% url 'accounts:register' %}">Daftar akun</a>
+  <a class="btn btn-outline-secondary" href="{% url 'accounts:login' %}">Masuk</a>
+</div>
+{% endblock %}
