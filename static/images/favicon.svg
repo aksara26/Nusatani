@@ -1,7 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NusaTani">
-  <rect width="64" height="64" rx="14" fill="#15803D"/>
-  <path d="M32 50V31" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
-  <path d="M32 35C32 24.5 24.5 19 14 19c0 10.5 7.5 16 18 16Z" fill="#DCFCE7"/>
-  <path d="M32 31c0-8.5 6.5-13 15-13 0 8.5-6.5 13-15 13Z" fill="#86EFAC"/>
-  <circle cx="32" cy="51" r="2.5" fill="#FDE68A"/>
+  <title>NusaTani</title>
+  <rect width="64" height="64" rx="15" fill="#2F6B3A"/>
+  <!-- Stem -->
+  <path d="M32 52 C30 47 30 43 32 39 C33 36 33 34 32 31"
+        fill="none" stroke="#F6F8EE" stroke-width="4" stroke-linecap="round"/>
+  <!-- Right leaf -->
+  <path d="M33 30 C35 22 42 16 51 15 C51 24 44 30 33 30 Z" fill="#E3EFD5"/>
+  <!-- Left leaf -->
+  <path d="M32 34 C25 34 17 28 15 19 C25 18 32 25 32 34 Z" fill="#F6F8EE"/>
+  <!-- Seed -->
+  <circle cx="23" cy="47" r="3.4" fill="#C9822B"/>
 </svg>

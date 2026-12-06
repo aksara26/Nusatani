@@ -119,16 +119,16 @@
   width: 56px;
   height: 56px;
   border-radius: var(--radius-control);
-  background: var(--primary-soft);
-  color: var(--primary);
+  background: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
-.dashboard-hero-mark .icon {
-  width: 28px;
-  height: 28px;
+.dashboard-hero-mark img {
+  display: block;
+  width: 56px;
+  height: 56px;
 }
 
 /* =========================

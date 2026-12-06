@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% load dashboard_icons %}
 
 {% block title %}{{ dashboard.label }} — NusaTani{% endblock %}
@@ -13,7 +14,7 @@
     <p class="mb-0">{{ dashboard.description }}</p>
   </div>
   <div class="dashboard-hero-mark d-none d-lg-flex" aria-hidden="true">
-    <svg class="icon" width="28" height="28"><use href="#icon-sprout"/></svg>
+    <img src="{% static 'images/logo-mark.svg' %}" width="56" height="56" alt="">
   </div>
 </div>
 

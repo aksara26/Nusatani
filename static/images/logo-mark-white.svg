@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="NusaTani">
+  <title>NusaTani</title>
+  <!-- Monochrome mark for dark backgrounds -->
+  <rect x="6" y="6" width="84" height="84" rx="22" fill="none" stroke="#FFFFFF" stroke-width="7"/>
+
+  <path d="M48 79 C44 72 44 64 48 57 C51 52 51 47 48 42"
+        fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+
+  <path d="M50 41 C54 30 64 20 79 18 C79 32 68 41 50 41 Z"
+        fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M48 46 C40 46 27 37 25 24 C38 23 48 32 48 46 Z"
+        fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.4" stroke-linejoin="round"/>
+
+  <path d="M55 50 C63 44 72 45 81 49" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M58 59 C65 53 73 54 79 58" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M61 67 C67 62 73 63 77 66" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
+
+  <circle cx="34" cy="69" r="4.2" fill="#FFFFFF"/>
+</svg>

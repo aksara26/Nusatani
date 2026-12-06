@@ -107,6 +107,11 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
 }
 
 .navbar-brand .brand-mark {
+  display: block;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
   transition: var(--transition);
 }
 .navbar-brand:hover .brand-mark {
@@ -1490,6 +1495,9 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
 }
 
 .footer-mark {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 10px;
   transition: var(--transition);
 }
 .footer-mark:hover {
