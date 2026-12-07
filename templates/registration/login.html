@@ -95,8 +95,8 @@
 </form>
 
 <!-- Demo Section (Single) -->
-{% if demo_login_enabled|default:True %}
-<div class="auth-divider"><span>atau coba demo</span></div>
+{% if demo_login_enabled %}
+<div class="auth-divider"><span>atau masuk cepat</span></div>
 
 <div class="demo-summary" aria-live="polite">
   <div class="demo-summary-icon" aria-hidden="true">
@@ -119,7 +119,7 @@
   <input type="hidden" name="role" value="{{ selected_role }}" id="demoRoleInput">
   <button type="submit" class="btn btn-outline-primary w-100 mb-2">
     <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-arrow-right"/></svg>
-    Masuk demo sebagai {{ selected_role_config.label }}
+    Masuk sebagai {{ selected_role_config.label }}
   </button>
   <p class="small text-muted text-center mb-0">Tidak perlu mengetik username dan kata sandi.</p>
 </form>
@@ -206,7 +206,7 @@
     if (demoSummaryName) demoSummaryName.textContent = cardLabel;
     if (demoSummaryHint) demoSummaryHint.textContent = cfg.hint || "";
     if (demoSummaryIcon) demoSummaryIcon.innerHTML = iconMap[cfg.icon] || "";
-    if (demoBtn) demoBtn.innerHTML = '<svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-arrow-right"/></svg> Masuk demo sebagai ' + cardLabel;
+    if (demoBtn) demoBtn.innerHTML = '<svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-arrow-right"/></svg> Masuk sebagai ' + cardLabel;
   }
 
   roleRadios.forEach(function (radio) {

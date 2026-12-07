@@ -12,4 +12,7 @@ urlpatterns = [
     path("<int:pk>/", views.order_detail, name="detail"),
     path("<int:pk>/status/", views.update_status, name="update_status"),
     path("<int:pk>/pembayaran/", views.update_payment, name="update_payment"),
+    path("<int:pk>/pembayaran/tandai/", views.mark_payment, name="mark_payment"),
+    path("<int:pk>/batal/", views.buyer_cancel, name="buyer_cancel"),
+    path("<int:pk>/chat/", views.order_chat, name="chat"),
 ]

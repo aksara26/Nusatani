@@ -134,3 +134,11 @@ class AssetTests(TestCase):
         asset.refresh_from_db()
         self.assertEqual(asset.name, "Rak baru")
         self.assertEqual(asset.condition, "cukup")
+
+    def test_asset_form_explains_operational_scope_and_conditional_ijarah(self):
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.get(reverse("assets:create"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "alat operasional")
+        self.assertContains(response, "hanya perlu diisi")
+        self.assertContains(response, "ijarah-field")

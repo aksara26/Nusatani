@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Status layanan — NusaTani{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1 class="h3 mb-1">Status layanan</h1>
+    <p class="small text-muted mb-0">Pemeriksaan singkat ketersediaan aplikasi dan database NusaTani.</p>
+  </div>
+  <div class="page-header-actions">
+    <a class="btn btn-outline-secondary" href="{% url 'health' %}">Lihat JSON monitoring</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        <ul class="list-unstyled mb-0">
+          <li class="d-flex align-items-center justify-content-between gap-3 py-3 border-bottom">
+            <span class="d-flex align-items-center gap-2">
+              <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#icon-check-circle"/></svg>
+              Aplikasi web
+            </span>
+            <span class="badge badge-success">Aktif</span>
+          </li>
+          <li class="d-flex align-items-center justify-content-between gap-3 py-3 border-bottom">
+            <span class="d-flex align-items-center gap-2">
+              <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#icon-archive"/></svg>
+              Database
+            </span>
+            {% if database_ok %}
+            <span class="badge badge-success">Terhubung</span>
+            {% else %}
+            <span class="badge badge-danger">Tidak tersedia</span>
+            {% endif %}
+          </li>
+          <li class="d-flex align-items-center justify-content-between gap-3 py-3">
+            <span class="text-muted small">Pemeriksaan terakhir</span>
+            <span class="small">{{ checked_at|date:"d M Y H:i" }} WIB</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="alert alert-info small mb-3" role="note">
+      Halaman ini hanya memeriksa apakah aplikasi dan database merespons.
+      Transaksi, pengiriman kurir, dan penilaian pembiayaan di NusaTani masih berupa simulasi.
+    </div>
+    <div class="card">
+      <div class="card-body small">
+        <h2 class="h6 fw-bold mb-2">Untuk pemantauan otomatis</h2>
+        <p class="mb-2">Gunakan endpoint JSON <code>/health/</code> yang mengembalikan status 200 saat aplikasi sehat.</p>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'health' %}">Buka /health/</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

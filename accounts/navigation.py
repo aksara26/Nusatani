@@ -30,7 +30,6 @@ ROLE_FEATURE_MENUS = {
     Role.FARMER.value: {
         "label": "Fitur Petani",
         "items": (
-            _item("Dashboard", "accounts:dashboard", "bar-chart"),
             _item(
                 "Produk Saya",
                 "products:my_products",
@@ -56,7 +55,7 @@ ROLE_FEATURE_MENUS = {
             _item("Pengiriman", "deliveries:list", "truck", ("deliveries:*",)),
             _item("Asetku", "assets:list", "archive", ("assets:*",)),
             _item(
-                "Mentorku",
+                "Pendampingan Usaha",
                 "mentorship:list",
                 "graduation-cap",
                 (
@@ -67,24 +66,11 @@ ROLE_FEATURE_MENUS = {
                 ),
             ),
             _item("Performaku", "bankku:my_performance", "bar-chart"),
-            _item(
-                "Katalog",
-                "products:catalog",
-                "layout-dashboard",
-                ("products:catalog", "products:surplus", "products:detail"),
-            ),
         ),
     },
     Role.HORECA.value: {
         "label": "Fitur HOREKA",
         "items": (
-            _item("Dashboard", "accounts:dashboard", "bar-chart"),
-            _item(
-                "Katalog",
-                "products:catalog",
-                "layout-dashboard",
-                ("products:catalog", "products:detail"),
-            ),
             _item("Sisaku", "products:surplus", "sprout", ("products:surplus",)),
             _item("Pre-order", "orders:preorder_create", "calendar"),
             _item("Pesan Surplus", "orders:surplus_create", "shopping-bag"),
@@ -100,13 +86,6 @@ ROLE_FEATURE_MENUS = {
     Role.CONSUMER.value: {
         "label": "Fitur Konsumen",
         "items": (
-            _item("Dashboard", "accounts:dashboard", "bar-chart"),
-            _item(
-                "Katalog",
-                "products:catalog",
-                "layout-dashboard",
-                ("products:catalog", "products:detail"),
-            ),
             _item("Sisaku", "products:surplus", "sprout", ("products:surplus",)),
             _item("Pesan Surplus", "orders:surplus_create", "shopping-bag"),
             _item(
@@ -121,9 +100,8 @@ ROLE_FEATURE_MENUS = {
     Role.QC.value: {
         "label": "Fitur Quality Control",
         "items": (
-            _item("Dashboard", "accounts:dashboard", "bar-chart"),
             _item(
-                "Antrean QC",
+                "Qualityku",
                 "quality_control:queue",
                 "clipboard-check",
                 ("quality_control:*", "orders:detail"),
@@ -133,9 +111,8 @@ ROLE_FEATURE_MENUS = {
     Role.MENTOR.value: {
         "label": "Fitur Mentor",
         "items": (
-            _item("Dashboard", "accounts:dashboard", "bar-chart"),
             _item(
-                "Mentorku",
+                "Pendampingan Saya",
                 "mentorship:list",
                 "graduation-cap",
                 (
@@ -156,26 +133,18 @@ ROLE_FEATURE_MENUS = {
     Role.BANK.value: {
         "label": "Fitur BANKKU",
         "items": (
-            _item("Dashboard", "accounts:dashboard", "bar-chart"),
             _item("BANKKU", "bankku:dashboard", "landmark", ("bankku:dashboard",)),
         ),
     },
     Role.ADMIN.value: {
         "label": "Fitur Administrator",
         "items": (
-            _item("Dashboard", "accounts:dashboard", "bar-chart"),
             _item(
                 "Panel Admin",
                 "admin:index",
                 "settings",
                 ("admin:*",),
                 staff_only=True,
-            ),
-            _item(
-                "Katalog",
-                "products:catalog",
-                "layout-dashboard",
-                ("products:catalog", "products:surplus", "products:detail"),
             ),
             _item(
                 "Semua Pesanan",
@@ -185,7 +154,7 @@ ROLE_FEATURE_MENUS = {
                 superuser_only=True,
             ),
             _item(
-                "Antrean QC",
+                "Qualityku",
                 "quality_control:queue",
                 "clipboard-check",
                 ("quality_control:*",),

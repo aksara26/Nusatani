@@ -251,6 +251,36 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   display: none;
 }
 
+/* Di layar lebar, tampilkan semua fitur tanpa terpotong. */
+@media (min-width: 1200px) {
+  .role-nav-inner {
+    flex-wrap: wrap;
+  }
+
+  .role-nav-scroll {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+/* Di layar sempit, beri isyarat bahwa daftar fitur masih bisa digeser. */
+@media (max-width: 1199.98px) {
+  .role-nav-inner {
+    position: relative;
+  }
+
+  .role-nav-inner::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    pointer-events: none;
+    background: linear-gradient(to right, transparent, rgba(255, 253, 247, 0.95));
+  }
+}
+
 .role-nav-item {
   display: inline-flex;
   align-items: center;
@@ -935,6 +965,95 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   padding-right: var(--space-4);
 }
 
+/* Di layar sempit, tabel data berubah menjadi daftar kartu agar kolom status
+   dan aksi tidak tersembunyi di luar layar. */
+@media (max-width: 767.98px) {
+  .table-stack {
+    display: block;
+    width: 100%;
+  }
+
+  .table-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .table-stack tbody,
+  .table-stack tfoot {
+    display: block;
+    width: 100%;
+  }
+
+  .table-stack tbody tr {
+    display: block;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-stack tbody td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    width: 100%;
+    padding: var(--space-2) 0;
+    border: 0;
+    text-align: right;
+  }
+
+  .table-stack tbody td::before {
+    content: attr(data-label);
+    flex: 0 0 40%;
+    text-align: left;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding-top: 2px;
+  }
+
+  .table-stack tbody td:first-child {
+    padding-top: 0;
+  }
+
+  .table-stack tbody td:last-child {
+    padding-bottom: 0;
+  }
+
+  .table-stack tfoot tr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-2);
+    border-top: 2px solid var(--border);
+  }
+
+  .table-stack tfoot th {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: transparent !important;
+    text-align: right;
+    font-size: 0.9rem;
+  }
+
+  .table-stack tfoot th:first-child {
+    color: var(--muted);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+  }
+}
+
 /* =========================
    9. Badges / Chips
    ========================= */
@@ -1304,9 +1423,19 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   border: 1px solid transparent;
   padding: var(--space-4) var(--space-5);
   font-size: 0.9rem;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
+  /* Blok, bukan flex: teks biasa dan <strong> tidak boleh menjadi kolom
+     terpisah saat alert hanya berisi teks. Ikon tetap mengambang di kiri. */
+  display: flow-root;
+}
+
+.alert > .icon,
+.alert > .nt-icon,
+.alert > svg {
+  float: left;
+  width: 20px;
+  height: 20px;
+  margin-right: var(--space-3);
+  margin-top: 2px;
 }
 
 .alert .icon {
@@ -1599,6 +1728,53 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   .btn-lg {
     padding: 0.75rem 1.5rem;
   }
+}
+
+/* =========================
+   19b. Chat Pesanan
+   ========================= */
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 0.25rem;
+}
+
+.chat-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.chat-row--self {
+  justify-content: flex-end;
+}
+
+.chat-bubble {
+  max-width: min(80%, 36rem);
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.chat-row--self .chat-bubble {
+  background: var(--primary-soft);
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+}
+
+.chat-meta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+
+.chat-body {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
 }
 
 /* =========================

@@ -11,10 +11,10 @@ ROLE_NAV_CASES = {
     "petani1": ("Fitur Petani", "products:my_products", "Produk Saya"),
     "horeca1": ("Fitur HOREKA", "orders:my_orders", "Pesanan Saya"),
     "konsumen1": ("Fitur Konsumen", "orders:my_orders", "Pesanan Saya"),
-    "qc1": ("Fitur Quality Control", "quality_control:queue", "Antrean QC"),
-    "mentor1": ("Fitur Mentor", "mentorship:list", "Mentorku"),
+    "qc1": ("Fitur Quality Control", "quality_control:queue", "Qualityku"),
+    "mentor1": ("Fitur Mentor", "mentorship:list", "Pendampingan Saya"),
     "bank1": ("Fitur BANKKU", "bankku:dashboard", "BANKKU"),
-    "admin": ("Fitur Administrator", "accounts:dashboard", "Dashboard"),
+    "admin": ("Fitur Administrator", "quality_control:queue", "Qualityku"),
 }
 
 
@@ -44,3 +44,15 @@ class RoleNavigationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.context["role_nav"])
         self.assertNotContains(response, 'class="role-nav"')
+
+    def test_role_nav_does_not_duplicate_top_nav_shortcuts(self):
+        """Katalog dan Dashboard hanya ada di navbar atas, bukan navbar peran."""
+        for username in ROLE_NAV_CASES:
+            with self.subTest(username=username):
+                self.client.force_login(User.objects.get(username=username))
+                response = self.client.get(reverse("accounts:guide"))
+                nav = response.context["role_nav"]
+                labels = {item["label"] for item in nav["items"]}
+                self.assertNotIn("Dashboard", labels)
+                if username != "admin":
+                    self.assertNotIn("Katalog", labels)

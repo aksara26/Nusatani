@@ -7,7 +7,7 @@
 <div class="page-header">
   <div class="page-header-title">
     <h1 class="h3 mb-1">Asetku</h1>
-    <p class="small text-muted mb-0">Catat rak, tray, lampu, alat panen, pengemasan, serta simulasi pembiayaan aset.</p>
+    <p class="small text-muted mb-0">Catat alat operasional budidaya — rak, tray, lampu, alat panen, pengemasan — beserta simulasi ijarahnya. Bukan aset pembiayaan atau jaminan kredit.</p>
   </div>
   <div class="page-header-actions">
     <a class="btn btn-primary" href="{% url 'assets:create' %}">
@@ -45,12 +45,12 @@
       <table class="table table-stack align-middle mb-0">
         <thead>
           <tr>
-            <th data-label="Nama aset">Nama aset</th>
-            <th data-label="Kategori">Kategori</th>
-            <th data-label="Jumlah">Jumlah</th>
-            <th data-label="Kondisi">Kondisi</th>
-            <th data-label="Skema">Skema</th>
-            <th class="text-end" data-label="Aksi">Aksi</th>
+            <th scope="col" data-label="Nama aset">Nama aset</th>
+            <th scope="col" data-label="Kategori">Kategori</th>
+            <th scope="col" data-label="Jumlah">Jumlah</th>
+            <th scope="col" data-label="Kondisi">Kondisi</th>
+            <th scope="col" data-label="Skema">Skema</th>
+            <th scope="col" class="text-end" data-label="Aksi">Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -85,6 +85,6 @@
 {% endif %}
 
 <div class="alert alert-warning small mt-4" role="alert">
-  Skema ijarah pada MVP hanya simulasi pencatatan, bukan layanan pembiayaan atau keputusan kredit.
+  Skema ijarah di NusaTani hanya simulasi pencatatan, bukan layanan pembiayaan atau keputusan kredit.
 </div>
 {% endblock %}

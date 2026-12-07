@@ -7,9 +7,39 @@
 <div class="page-header">
   <div class="page-header-title">
     <h1 class="h3 mb-1">Pengiriman</h1>
-    <p class="small text-muted mb-0">Pantau status pengiriman simulasi pesanan Anda.</p>
+    <p class="small text-muted mb-0">
+      Pantau status pengiriman simulasi 3PL pesanan Anda. Belum terhubung ke layanan
+      seperti JNE, SiCepat, atau Anteraja.
+    </p>
   </div>
 </div>
+
+<form class="card mb-4" method="get" role="search" aria-label="Cari dan filter pengiriman">
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-md">
+        <label class="form-label small fw-semibold" for="deliverySearch">Cari pengiriman</label>
+        <input class="form-control" type="search" id="deliverySearch" name="q"
+               value="{{ query }}" placeholder="No. pesanan, kurir, pembeli, atau petani">
+      </div>
+      <div class="col-12 col-md-auto">
+        <label class="form-label small fw-semibold" for="deliveryStatus">Status kirim</label>
+        <select class="form-select" id="deliveryStatus" name="status">
+          <option value="">Semua status</option>
+          {% for value, label in status_choices %}
+          <option value="{{ value }}"{% if value == status_filter %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-auto d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Cari</button>
+        {% if query or status_filter %}
+        <a class="btn btn-outline-secondary" href="{{ request.path }}">Reset</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</form>
 
 {% if deliveries %}
 <div class="card">
@@ -18,12 +48,12 @@
       <table class="table table-stack align-middle mb-0">
         <thead>
           <tr>
-            <th data-label="No. Pesanan">No. Pesanan</th>
-            <th data-label="Petani">Petani</th>
-            <th data-label="Pembeli">Pembeli</th>
-            <th data-label="Kurir">Kurir</th>
-            <th data-label="Status">Status</th>
-            <th class="text-end" data-label="Aksi">Aksi</th>
+            <th scope="col" data-label="No. Pesanan">No. Pesanan</th>
+            <th scope="col" data-label="Petani">Petani</th>
+            <th scope="col" data-label="Pembeli">Pembeli</th>
+            <th scope="col" data-label="Kurir">Kurir</th>
+            <th scope="col" data-label="Status">Status</th>
+            <th scope="col" class="text-end" data-label="Aksi">Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -51,7 +81,13 @@
 <div class="empty-state">
   <div class="empty-icon"><svg class="icon" width="48" height="48"><use href="#icon-truck"/></svg></div>
   <h3>Belum ada pengiriman</h3>
-  <p>Belum ada pengiriman yang dicatat.</p>
+  <p>
+    {% if query or status_filter %}
+      Tidak ada pengiriman yang cocok dengan pencarian atau filter status.
+    {% else %}
+      Belum ada pengiriman yang dicatat.
+    {% endif %}
+  </p>
 </div>
 {% endif %}
 {% endblock %}

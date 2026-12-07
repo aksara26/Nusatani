@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -15,6 +16,7 @@ from mentorship.models import Mentorship, MentorshipActivity, MentorshipStatus
 from orders.models import (
     Order,
     OrderItem,
+    OrderMessage,
     OrderStatus,
     OrderType,
     PaymentRecord,
@@ -39,7 +41,20 @@ class Command(BaseCommand):
         "Aman dijalankan berulang kali karena data demo memakai penanda tetap."
     )
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--force",
+            action="store_true",
+            help="Izinkan seed saat DEBUG=False (khusus staging/uji).",
+        )
+
     def handle(self, *args, **options):
+        if not getattr(settings, "DEMO_SEED_ALLOWED", False) and not options["force"]:
+            raise CommandError(
+                "Seed data demo diblokir karena DEBUG=False. Jalankan di lingkungan "
+                "pengembangan, set DEMO_SEED_ALLOWED=True, atau tambahkan --force "
+                "hanya untuk staging/uji."
+            )
         try:
             petani = CustomUser.objects.get(username="petani1")
             horeca = CustomUser.objects.get(username="horeca1")
@@ -89,7 +104,7 @@ class Command(BaseCommand):
                     "description": (
                         "Microgreens segar dari kebun dataran tinggi Nusantara."
                         if not is_surplus
-                        else "Produk surplus hari ini dengan harga lebih hemat."
+                        else "Produk surplus hari ini sesuai stok panen terbaru."
                     ),
                     "is_surplus": is_surplus,
                     "is_active": True,
@@ -157,7 +172,12 @@ class Command(BaseCommand):
         )
 
         if delivery_status:
-            sent_at = timezone.now() - timedelta(days=max(days_ago - 1, 0))
+            sent_at = (
+                timezone.now() - timedelta(days=max(days_ago - 1, 0))
+                if delivery_status
+                in {DeliveryStatus.DIKIRIM.value, DeliveryStatus.DITERIMA.value}
+                else None
+            )
             Delivery.objects.create(
                 order=order,
                 status=delivery_status,
@@ -197,7 +217,7 @@ class Command(BaseCommand):
             needed_by=today - timedelta(days=9),
             notes="Pesanan rutin mingguan HOREKA.",
         )
-        self._make_order(
+        order_0002 = self._make_order(
             "NT-DEMO-0002",
             konsumen,
             petani,
@@ -209,7 +229,17 @@ class Command(BaseCommand):
             days_ago=1,
             notes="Ambil produk surplus sore ini.",
         )
-        self._make_order(
+        OrderMessage.objects.create(
+            order=order_0002,
+            sender=konsumen,
+            body="Halo, apakah produk surplus masih bisa diambil sore ini?",
+        )
+        OrderMessage.objects.create(
+            order=order_0002,
+            sender=petani,
+            body="Bisa. Stok masih tersedia dan akan disiapkan setelah pesanan dikonfirmasi.",
+        )
+        order_0003 = self._make_order(
             "NT-DEMO-0003",
             horeca,
             petani,
@@ -221,6 +251,16 @@ class Command(BaseCommand):
             days_ago=5,
             needed_by=today + timedelta(days=4),
             notes="Pre-order untuk menu akhir pekan.",
+        )
+        OrderMessage.objects.create(
+            order=order_0003,
+            sender=horeca,
+            body="Apakah pre-order ini bisa dikirim lebih awal dari jadwal?",
+        )
+        OrderMessage.objects.create(
+            order=order_0003,
+            sender=petani,
+            body="Bisa, saya kabari lagi setelah produk lolos QC.",
         )
         self._make_order(
             "NT-DEMO-0004",

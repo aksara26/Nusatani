@@ -31,7 +31,7 @@
       {% if product.is_surplus %}
       <span class="chip chip--menunggu">
         <svg class="nt-icon" width="10" height="10" aria-hidden="true"><use href="#icon-sprout"/></svg>
-        <span class="chip-text">Sisaku</span>
+        <span class="chip-text">Surplus</span>
       </span>
       {% endif %}
       {{ product.availability_status|nt_chip|safe }}

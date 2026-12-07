@@ -3,7 +3,9 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from accounts.roles import Role
 from accounts.views import role_required
@@ -20,20 +22,49 @@ def _owned_product(request, pk):
     return product
 
 
-@login_required
 def catalog(request, surplus_only=False):
     """Daftar produk aktif; `surplus_only` menampilkan marketplace surplus."""
+    if not request.user.is_authenticated:
+        messages.info(
+            request,
+            "Katalog produk hanya dapat dilihat setelah masuk. Silakan masuk atau daftar "
+            "akun HOREKA/konsumen untuk melihat harga dan memesan.",
+        )
+        return redirect(f"{reverse('accounts:login')}?next={request.path}")
+
     products = Product.objects.select_related("variety", "farmer", "inventory").filter(
         is_active=True
     )
     if surplus_only:
         products = products.filter(is_surplus=True)
+
+    query = request.GET.get("q", "").strip()
+    if query:
+        products = products.filter(
+            Q(name__icontains=query)
+            | Q(variety__name__icontains=query)
+            | Q(farmer__username__icontains=query)
+        )
+
+    variety = request.GET.get("variety", "").strip()
+    if variety:
+        products = products.filter(variety__name=variety)
+
+    varieties = (
+        Product.objects.filter(is_active=True)
+        .order_by("variety__name")
+        .values_list("variety__name", flat=True)
+        .distinct()
+    )
     return render(
         request,
         "products/catalog.html",
         {
             "products": products.order_by("name"),
             "surplus_only": surplus_only,
+            "query": query,
+            "variety_filter": variety,
+            "varieties": varieties,
         },
     )
 

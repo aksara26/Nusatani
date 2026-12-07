@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -78,6 +79,7 @@ def detail(request, pk):
             "delivery": delivery,
             "order": order,
             "is_farmer": order.farmer_id == request.user.pk or request.user.is_superuser,
+            "is_buyer": order.buyer_id == request.user.pk,
         },
     )
 
@@ -133,16 +135,24 @@ def track(request, pk):
     )
 
 
-@role_required(Role.FARMER.value)
+@login_required
 def update_status(request, pk):
-    delivery = get_object_or_404(Delivery.objects.select_related("order"), pk=pk)
-    _owned_order(request, delivery.order_id)
+    """Petani menandai kirim; petani atau pembeli dapat menandai diterima."""
+    delivery = get_object_or_404(
+        Delivery.objects.select_related("order"), pk=pk
+    )
     order = delivery.order
+    is_farmer = order.farmer_id == request.user.pk or request.user.is_superuser
+    is_buyer = order.buyer_id == request.user.pk
+    if not (is_farmer or is_buyer):
+        raise PermissionDenied("Anda tidak memiliki akses ke pengiriman ini.")
+
     action = request.POST.get("action")
 
     with transaction.atomic():
         if (
             action == "dikirim"
+            and is_farmer
             and delivery.status == DeliveryStatus.DISIAPKAN.value
             and order.status == OrderStatus.SIAP_DIKIRIM.value
         ):
@@ -153,6 +163,7 @@ def update_status(request, pk):
             messages.success(request, "Pesanan ditandai sedang dikirim.")
         elif (
             action == "diterima"
+            and (is_farmer or is_buyer)
             and delivery.status == DeliveryStatus.DIKIRIM.value
             and order.status == OrderStatus.DALAM_PENGIRIMAN.value
         ):
@@ -174,4 +185,29 @@ def delivery_list(request):
         deliveries = deliveries.filter(order__farmer=request.user)
     elif not request.user.is_superuser:
         deliveries = deliveries.filter(order__buyer=request.user)
-    return render(request, "deliveries/delivery_list.html", {"deliveries": deliveries})
+
+    query = request.GET.get("q", "").strip()
+    if query:
+        deliveries = deliveries.filter(
+            Q(order__order_number__icontains=query)
+            | Q(courier_name__icontains=query)
+            | Q(order__buyer__username__icontains=query)
+            | Q(order__farmer__username__icontains=query)
+        )
+
+    status_filter = request.GET.get("status", "").strip()
+    if status_filter in DeliveryStatus.values:
+        deliveries = deliveries.filter(status=status_filter)
+    else:
+        status_filter = ""
+
+    return render(
+        request,
+        "deliveries/delivery_list.html",
+        {
+            "deliveries": deliveries,
+            "query": query,
+            "status_filter": status_filter,
+            "status_choices": DeliveryStatus.choices,
+        },
+    )

@@ -2,6 +2,7 @@
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -37,10 +38,33 @@ def queue(request):
     inspections = QualityInspection.objects.select_related(
         "order_item__product", "order_item__order", "order_item__order__farmer", "inspector"
     ).filter(result__in=[QcStatus.MENUNGGU.value, QcStatus.DIPERIKSA.value])
+
+    query = request.GET.get("q", "").strip()
+    if query:
+        inspections = inspections.filter(
+            Q(order_item__product__name__icontains=query)
+            | Q(order_item__order__order_number__icontains=query)
+            | Q(order_item__order__farmer__username__icontains=query)
+        )
+
+    status_filter = request.GET.get("status", "").strip()
+    if status_filter not in {QcStatus.MENUNGGU.value, QcStatus.DIPERIKSA.value}:
+        status_filter = ""
+    else:
+        inspections = inspections.filter(result=status_filter)
+
     return render(
         request,
         "quality_control/queue.html",
-        {"inspections": inspections},
+        {
+            "inspections": inspections,
+            "query": query,
+            "status_filter": status_filter,
+            "status_choices": [
+                (QcStatus.MENUNGGU.value, QcStatus.MENUNGGU.label),
+                (QcStatus.DIPERIKSA.value, QcStatus.DIPERIKSA.label),
+            ],
+        },
     )
 
 

@@ -1,13 +1,19 @@
 {% extends "base.html" %}
 {% load dashboard_icons %}
 
-{% block title %}Mentorku — NusaTani{% endblock %}
+{% block title %}{% if user.role == 'mentor' or user.is_superuser %}Pendampingan Saya{% else %}Pendampingan Usaha{% endif %} — NusaTani{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div class="page-header-title">
-    <h1 class="h3 mb-1">Mentorku</h1>
-    <p class="small text-muted mb-0">Pantau materi, jadwal pendampingan, evaluasi, dan riwayat kegiatan.</p>
+    <h1 class="h3 mb-1">{% if user.role == 'mentor' or user.is_superuser %}Pendampingan Saya{% else %}Pendampingan Usaha{% endif %}</h1>
+    <p class="small text-muted mb-0">
+      {% if user.role == 'mentor' or user.is_superuser %}
+        Kelola materi, jadwal, evaluasi, dan riwayat kegiatan pendampingan untuk petani.
+      {% else %}
+        Pendampingan usaha yang Anda terima dari mentor NusaTani.
+      {% endif %}
+    </p>
   </div>
   {% if user.role == 'mentor' or user.is_superuser %}
   <div class="page-header-actions">
@@ -26,11 +32,11 @@
       <table class="table table-stack align-middle mb-0">
         <thead>
           <tr>
-            <th data-label="Materi">Materi</th>
-            <th data-label="Mentor ke Petani">Mentor <svg class="icon" width="14" height="14" aria-hidden="true"><use href="#icon-arrow-right"/></svg> Petani</th>
-            <th data-label="Jadwal">Jadwal</th>
-            <th data-label="Status">Status</th>
-            <th class="text-end" data-label="Aksi">Aksi</th>
+            <th scope="col" data-label="Materi">Materi</th>
+            <th scope="col" data-label="Mentor ke Petani">Mentor <svg class="icon" width="14" height="14" aria-hidden="true"><use href="#icon-arrow-right"/></svg> Petani</th>
+            <th scope="col" data-label="Jadwal">Jadwal</th>
+            <th scope="col" data-label="Status">Status</th>
+            <th scope="col" class="text-end" data-label="Aksi">Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -54,7 +60,13 @@
 <div class="empty-state">
   <div class="empty-icon"><svg class="icon" width="48" height="48"><use href="#icon-graduation-cap"/></svg></div>
   <h3>Belum ada pendampingan</h3>
-  <p>Belum ada pendampingan yang tercatat.</p>
+  <p>
+    {% if user.role == 'mentor' or user.is_superuser %}
+      Belum ada pendampingan yang Anda catat. Tambahkan satu untuk memulai.
+    {% else %}
+      Belum ada pendampingan yang tercatat untuk usaha Anda.
+    {% endif %}
+  </p>
 </div>
 {% endif %}
 {% endblock %}

@@ -13,6 +13,7 @@ from products.models import Inventory, Product, Variety
 from .models import (
     Order,
     OrderItem,
+    OrderMessage,
     OrderStatus,
     OrderType,
     PaymentRecord,
@@ -107,6 +108,28 @@ class OrderFlowTests(TestCase):
         self.assertContains(response, "7–14 hari")
         self.assertFalse(Order.objects.exists())
 
+    def test_preorder_form_shows_window_and_no_reservation_rule(self):
+        self.client.login(username="horecauji", password="password123")
+        response = self.client.get(reverse("orders:preorder_create"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "7–14 hari")
+        self.assertContains(response, "tidak direservasi")
+
+    def test_order_list_search_and_status_filter(self):
+        order = self.make_order()
+        self.client.login(username="horecauji", password="password123")
+
+        response = self.client.get(reverse("orders:my_orders"), {"q": order.order_number})
+        self.assertContains(response, order.order_number)
+
+        response = self.client.get(reverse("orders:my_orders"), {"q": "tidak-ada"})
+        self.assertNotContains(response, order.order_number)
+
+        response = self.client.get(
+            reverse("orders:my_orders"), {"status": OrderStatus.DIBATALKAN.value}
+        )
+        self.assertNotContains(response, order.order_number)
+
     def test_surplus_order_cannot_exceed_stock(self):
         self.client.login(username="konsumenuji", password="password123")
         response = self.client.post(
@@ -187,3 +210,158 @@ class OrderFlowTests(TestCase):
         payment = PaymentRecord.objects.get(order=order)
         self.assertEqual(payment.status, PaymentStatus.DP_TERCATAT.value)
         self.assertEqual(payment.paid_amount, Decimal("12500"))
+
+    def test_order_detail_shows_explicit_status_actions(self):
+        order = self.make_order()
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.get(reverse("orders:detail", args=[order.pk]))
+        self.assertContains(response, "Langkah berikutnya")
+        self.assertContains(response, "Konfirmasi pesanan")
+        self.assertContains(response, "Batalkan pesanan")
+        self.assertNotContains(response, "Simpan status")
+
+    def test_qc_warning_only_appears_when_relevant(self):
+        order = self.make_order()
+        order.status = OrderStatus.MENUNGGU_QC.value
+        order.save(update_fields=["status"])
+
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.get(reverse("orders:detail", args=[order.pk]))
+        self.assertContains(response, "Produk belum boleh dikirim")
+
+        order.status = OrderStatus.QC_LOLOS.value
+        order.save(update_fields=["status"])
+        order.items.update(qc_result=QcResult.LOLOS.value)
+        response = self.client.get(reverse("orders:detail", args=[order.pk]))
+        self.assertNotContains(response, "Produk belum boleh dikirim")
+        self.assertContains(response, "Produk sudah lolos QC")
+
+        order.status = OrderStatus.SELESAI.value
+        order.save(update_fields=["status"])
+        response = self.client.get(reverse("orders:detail", args=[order.pk]))
+        self.assertNotContains(response, "Produk belum boleh dikirim")
+
+    def test_qc_rejected_order_gets_next_step_guidance(self):
+        order = self.make_order()
+        order.status = OrderStatus.QC_DITOLAK.value
+        order.save(update_fields=["status"])
+        order.items.update(qc_result=QcResult.DITOLAK.value)
+
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.get(reverse("orders:detail", args=[order.pk]))
+        self.assertContains(response, "QC ditolak")
+        self.assertContains(response, "Perbaiki &amp; mulai produksi lagi")
+
+    def test_buyer_can_cancel_before_production_and_stock_is_restored(self):
+        self.client.login(username="konsumenuji", password="password123")
+        self.client.post(
+            reverse("orders:surplus_create"),
+            {"product": self.product.pk, "quantity": 3},
+        )
+        order = Order.objects.get()
+        self.assertEqual(Inventory.objects.get(product=self.product).quantity, 7)
+
+        response = self.client.post(reverse("orders:buyer_cancel", args=[order.pk]))
+        self.assertEqual(response.status_code, 302)
+        order.refresh_from_db()
+        self.assertEqual(order.status, OrderStatus.DIBATALKAN.value)
+        self.assertEqual(Inventory.objects.get(product=self.product).quantity, 10)
+
+    def test_buyer_cannot_cancel_after_production_starts(self):
+        order = self.make_order(buyer=self.consumer)
+        order.status = OrderStatus.DALAM_PRODUKSI.value
+        order.save(update_fields=["status"])
+
+        self.client.login(username="konsumenuji", password="password123")
+        response = self.client.post(reverse("orders:buyer_cancel", args=[order.pk]))
+        self.assertEqual(response.status_code, 302)
+        order.refresh_from_db()
+        self.assertEqual(order.status, OrderStatus.DALAM_PRODUKSI.value)
+
+    def test_other_user_cannot_cancel_someone_elses_order(self):
+        order = self.make_order(buyer=self.consumer)
+        self.client.login(username="horecauji", password="password123")
+        response = self.client.post(reverse("orders:buyer_cancel", args=[order.pk]))
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(
+            Order.objects.get(pk=order.pk).status,
+            OrderStatus.MENUNGGU_KONFIRMASI.value,
+        )
+
+    def test_buyer_marks_payment_simulation(self):
+        order = self.make_order()
+        self.client.login(username="horecauji", password="password123")
+        response = self.client.post(reverse("orders:mark_payment", args=[order.pk]))
+        self.assertEqual(response.status_code, 302)
+
+        payment = PaymentRecord.objects.get(order=order)
+        self.assertEqual(payment.status, PaymentStatus.MENUNGGU_KONFIRMASI.value)
+        self.assertEqual(payment.paid_amount, order.total)
+        self.assertIn("Menunggu konfirmasi petani", payment.note)
+
+    def test_farmer_cannot_mark_payment_as_buyer(self):
+        order = self.make_order()
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.post(reverse("orders:mark_payment", args=[order.pk]))
+        self.assertEqual(response.status_code, 403)
+
+    def test_buyer_and_farmer_can_chat_on_order(self):
+        order = self.make_order()
+        chat_url = reverse("orders:chat", args=[order.pk])
+
+        self.client.login(username="horecauji", password="password123")
+        response = self.client.post(chat_url, {"body": "Apakah bisa dikirim Selasa?"})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(OrderMessage.objects.count(), 1)
+        self.assertEqual(OrderMessage.objects.get().sender, self.horeca)
+
+        self.client.logout()
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.post(chat_url, {"body": "Bisa, saya jadwalkan."})
+        self.assertEqual(response.status_code, 302)
+        response = self.client.get(chat_url)
+        self.assertContains(response, "Apakah bisa dikirim Selasa?")
+        self.assertContains(response, "Bisa, saya jadwalkan.")
+
+    def test_chat_marks_received_message_as_read(self):
+        order = self.make_order()
+        message = OrderMessage.objects.create(
+            order=order, sender=self.farmer, body="Produk siap."
+        )
+        self.client.login(username="horecauji", password="password123")
+        self.client.get(reverse("orders:chat", args=[order.pk]))
+        message.refresh_from_db()
+        self.assertIsNotNone(message.read_at)
+
+    def test_chat_is_limited_to_order_parties(self):
+        order = self.make_order()
+        User.objects.create_user(
+            username="lainuji", password="password123", role="consumer"
+        )
+        User.objects.create_user(
+            username="qclain", password="password123", role="qc"
+        )
+        chat_url = reverse("orders:chat", args=[order.pk])
+
+        self.client.login(username="lainuji", password="password123")
+        self.assertEqual(self.client.get(chat_url).status_code, 403)
+
+        self.client.logout()
+        self.client.login(username="qclain", password="password123")
+        self.assertEqual(self.client.get(chat_url).status_code, 403)
+
+    def test_chat_requires_login(self):
+        order = self.make_order()
+        response = self.client.get(reverse("orders:chat", args=[order.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("accounts:login"), response.url)
+
+    def test_empty_chat_message_is_rejected(self):
+        order = self.make_order()
+        self.client.login(username="horecauji", password="password123")
+        response = self.client.post(
+            reverse("orders:chat", args=[order.pk]), {"body": "   "}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(OrderMessage.objects.count(), 0)
+        self.assertContains(response, "Pesan tidak boleh kosong")

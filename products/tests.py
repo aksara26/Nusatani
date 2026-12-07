@@ -105,6 +105,36 @@ class CatalogAndStockTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse("accounts:login"), response.url)
 
+    def test_catalog_search_and_variety_filter(self):
+        other_variety, _created = Variety.objects.get_or_create(
+            slug="kale", defaults={"name": "Kale"}
+        )
+        Product.objects.create(
+            farmer=self.farmer,
+            variety=self.variety,
+            name="Sawi Hijau",
+            price="20000",
+        )
+        Product.objects.create(
+            farmer=self.farmer,
+            variety=other_variety,
+            name="Kale Curly",
+            price="30000",
+        )
+
+        response = self.client.get(reverse("products:catalog"), {"q": "kale"})
+        self.assertContains(response, "Kale Curly")
+        self.assertNotContains(response, "Sawi Hijau")
+
+        response = self.client.get(
+            reverse("products:catalog"), {"variety": other_variety.name}
+        )
+        self.assertContains(response, "Kale Curly")
+        self.assertNotContains(response, "Sawi Hijau")
+
+        response = self.client.get(reverse("products:catalog"), {"q": "tidak-ada"})
+        self.assertContains(response, "Tidak ada produk yang cocok")
+
 
 class ProductPhotoFallbackTests(TestCase):
     """Gambar contoh varietas dipakai saat produk belum punya URL foto."""

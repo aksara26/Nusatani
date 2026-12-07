@@ -21,10 +21,17 @@
     <h1 class="h3 mb-1">{{ order.order_number }}</h1>
     <p class="small text-muted mb-0">{{ order.get_order_type_display }} · dibuat {{ order.created_at|date:"d M Y H:i" }}</p>
   </div>
-  <div class="page-header-actions">
+  <div class="page-header-actions text-end">
+    <div class="small text-muted">Status pesanan</div>
     {{ order.get_status_display|nt_chip|safe }}
   </div>
 </div>
+
+{% if buyer_status_hint %}
+<div class="alert alert-info small mb-4" role="status">
+  <strong>Status pesanan:</strong> {{ buyer_status_hint }}
+</div>
+{% endif %}
 
 <div class="row g-4">
   <div class="col-12 col-lg-8">
@@ -37,11 +44,11 @@
           <table class="table table-stack align-middle mb-0">
             <thead>
               <tr>
-                <th data-label="Produk">Produk</th>
-                <th data-label="Jumlah">Jumlah</th>
-                <th data-label="Harga satuan">Harga satuan</th>
-                <th data-label="Subtotal">Subtotal</th>
-                <th data-label="QC">QC</th>
+                <th scope="col" data-label="Produk">Produk</th>
+                <th scope="col" data-label="Jumlah">Jumlah</th>
+                <th scope="col" data-label="Harga satuan">Harga satuan</th>
+                <th scope="col" data-label="Subtotal">Subtotal</th>
+                <th scope="col" data-label="QC">QC</th>
               </tr>
             </thead>
             <tbody>
@@ -64,33 +71,34 @@
           </table>
         </div>
         {% if order.notes %}
-        <div class="mt-3 small"><strong>Catatan pembeli:</strong> {{ order.notes }}</div>
+        <div class="px-4 pb-4 pt-3 small"><strong>Catatan pembeli:</strong> {{ order.notes }}</div>
         {% endif %}
       </div>
     </div>
 
-    {% if is_farmer and status_form.status.field.choices %}
+    {% if status_actions %}
     <div class="card mb-4">
       <div class="card-header">
-        <h2 class="h6 fw-bold mb-0">Perbarui status</h2>
+        <h2 class="h6 fw-bold mb-0">Langkah berikutnya</h2>
       </div>
       <div class="card-body">
-        <p class="small text-muted">Status saat ini: <strong>{{ order.get_status_display }}</strong></p>
-        <form method="post" action="{% url 'orders:update_status' order.pk %}" novalidate
-              data-confirm="Simpan status baru untuk pesanan {{ order.order_number }}?"
-              data-confirm-title="Ubah status pesanan"
-              data-confirm-ok="Ya, simpan status"
-              data-confirm-variant="warning">
-          {% csrf_token %}
-          <div class="form-group mb-3">
-            <label for="{{ status_form.status.id_for_label }}" class="form-label">{{ status_form.status.label }}</label>
-            {{ status_form.status }}
-            {% for error in status_form.status.errors %}
-            <div class="invalid-feedback d-block"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-alert-circle"/></svg>{{ error }}</div>
-            {% endfor %}
-          </div>
-          <button type="submit" class="btn btn-sm btn-primary">Simpan status</button>
-        </form>
+        <p class="small text-muted">
+          Status saat ini: <strong>{{ order.get_status_display }}</strong>.
+          Pilih aksi yang ingin dijalankan.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          {% for action in status_actions %}
+          <form method="post" action="{% url 'orders:update_status' order.pk %}" novalidate
+                data-confirm="Jalankan aksi &quot;{{ action.label }}&quot; untuk pesanan {{ order.order_number }}?"
+                data-confirm-title="Ubah status pesanan"
+                data-confirm-ok="Ya, lanjutkan"
+                data-confirm-variant="{% if action.css == 'outline-danger' %}danger{% else %}warning{% endif %}">
+            {% csrf_token %}
+            <input type="hidden" name="status" value="{{ action.value }}">
+            <button type="submit" class="btn btn-sm btn-{{ action.css }}">{{ action.label }}</button>
+          </form>
+          {% endfor %}
+        </div>
       </div>
     </div>
     {% endif %}
@@ -128,10 +136,18 @@
     {% if order.delivery %}
     <div class="card mb-4">
       <div class="card-header">
-        <h2 class="h6 fw-bold mb-0">Status pengiriman</h2>
+        <h2 class="h6 fw-bold mb-0">Status pengiriman (simulasi 3PL)</h2>
       </div>
       <div class="card-body">
-        <p class="small mb-2">{{ order.delivery.get_status_display|nt_chip|safe }}</p>
+        <p class="small mb-2">
+          <strong>Status pesanan:</strong> {{ order.get_status_display }}
+          <span aria-hidden="true">·</span>
+          <strong>Status kirim:</strong> {{ order.delivery.get_status_display }}
+        </p>
+        <p class="small text-muted">
+          Status pesanan mengikuti tahap produksi. Status kirim mengikuti perjalanan paket
+          pada kurir simulasi. Keduanya berjalan beriringan, bukan status yang sama.
+        </p>
         <div class="d-flex flex-wrap gap-2">
           <a class="btn btn-sm btn-outline-primary" href="{% url 'deliveries:detail' order.delivery.pk %}">Lihat pengiriman</a>
           <a class="btn btn-sm btn-outline-secondary" href="{% url 'deliveries:track' order.delivery.pk %}">Lacak paket</a>
@@ -148,6 +164,48 @@
       <div class="card-body">
         <p class="small text-muted mb-2">{{ pending_inspection.product.name }} menunggu pemeriksaan Anda.</p>
         <a class="btn btn-sm btn-primary" href="{% url 'quality_control:inspect' pending_inspection.pk %}">Periksa produk</a>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if is_buyer %}
+    <div class="card mb-4">
+      <div class="card-header">
+        <h2 class="h6 fw-bold mb-0">Aksi pembeli</h2>
+      </div>
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-2">
+          {% if can_buyer_cancel %}
+          <form method="post" action="{% url 'orders:buyer_cancel' order.pk %}"
+                data-confirm="Batalkan pesanan {{ order.order_number }}? Tindakan ini tidak dapat diurungkan."
+                data-confirm-title="Batalkan pesanan"
+                data-confirm-ok="Ya, batalkan"
+                data-confirm-variant="danger">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger">Batalkan pesanan</button>
+          </form>
+          {% endif %}
+          {% if can_buyer_receive %}
+          <form method="post" action="{% url 'deliveries:update_status' order.delivery.pk %}"
+                data-confirm="Konfirmasi bahwa paket {{ order.order_number }} sudah Anda terima?"
+                data-confirm-title="Konfirmasi pesanan diterima"
+                data-confirm-ok="Ya, sudah diterima">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="diterima">
+            <button type="submit" class="btn btn-sm btn-primary">Konfirmasi pesanan diterima</button>
+          </form>
+          {% endif %}
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'orders:chat' order.pk %}">
+            <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-file-text"/></svg>
+            Hubungi petani
+          </a>
+        </div>
+        {% if not can_buyer_cancel and not can_buyer_receive %}
+        <p class="small text-muted mb-0 mt-3">
+          Belum ada aksi yang perlu dilakukan. Gunakan chat jika ada pertanyaan atau
+          ingin mengajukan pembatalan setelah produksi dimulai.
+        </p>
+        {% endif %}
       </div>
     </div>
     {% endif %}
@@ -180,15 +238,59 @@
         {% if is_farmer %}
         <a class="btn btn-sm btn-outline-primary mt-2" href="{% url 'orders:update_payment' order.pk %}">Ubah catatan</a>
         {% endif %}
-        <div class="alert alert-info small mt-3 mb-0">
+        {% if can_buyer_mark_paid %}
+        <form method="post" action="{% url 'orders:mark_payment' order.pk %}" class="mt-2"
+              data-confirm="Tandai pembayaran simulasi untuk pesanan {{ order.order_number }}? Petani akan mengonfirmasi catatan ini."
+              data-confirm-title="Tandai sudah bayar (simulasi)"
+              data-confirm-ok="Ya, tandai">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-primary">Tandai sudah bayar (simulasi)</button>
+        </form>
+        {% endif %}
+        <p class="small text-muted mt-3 mb-2">
+          Catatan pembayaran diisi manual oleh petani. Status pembayaran tidak memblokir
+          proses pesanan.
+        </p>
+        <div class="alert alert-info small mb-0">
           Pembayaran hanya simulasi. Aplikasi tidak menyimpan atau menahan uang pengguna.
         </div>
       </div>
     </div>
 
+    {% if is_buyer or is_farmer %}
+    <div class="card mb-4">
+      <div class="card-header">
+        <h2 class="h6 fw-bold mb-0">Chat pesanan</h2>
+      </div>
+      <div class="card-body">
+        <p class="small text-muted">
+          Diskusikan detail pesanan langsung dengan
+          {% if is_buyer %}petani{% else %}pembeli{% endif %} di dalam NusaTani.
+        </p>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'orders:chat' order.pk %}">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-file-text"/></svg>
+          {% if is_buyer %}Hubungi Petani{% else %}Chat Pembeli{% endif %}
+          {% if unread_chat %}
+          <span class="badge text-bg-danger ms-1">{{ unread_chat }} baru</span>
+          {% endif %}
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if order.status == 'qc_ditolak' %}
+    <div class="alert alert-warning small mb-0">
+      <strong>QC ditolak.</strong> Perbaiki produk, lalu ajukan QC ulang. Pesanan belum boleh dikirim.
+    </div>
+    {% elif not order.qc_ready and order.status != 'selesai' and order.status != 'dibatalkan' %}
     <div class="alert alert-warning small mb-0">
       Produk belum boleh dikirim sebelum lolos Quality Control.
     </div>
+    {% elif order.qc_ready and order.status != 'selesai' and order.status != 'dibatalkan' %}
+    <div class="alert alert-success small mb-0">
+      Produk sudah lolos QC dan boleh diproses ke pengiriman.
+    </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

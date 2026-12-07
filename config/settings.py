@@ -171,5 +171,10 @@ CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_REFERRER_POLICY = "same-origin"
 SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 
-# Demo login - bisa dimatikan via env var untuk produksi
-DEMO_LOGIN_ENABLED = _env_bool("DEMO_LOGIN_ENABLED", True)
+# Demo login - bisa dimatikan via env var untuk produksi. Default mengikuti
+# DEBUG agar deployment yang lupa mengisi env tidak membuka login demo.
+DEMO_LOGIN_ENABLED = _env_bool("DEMO_LOGIN_ENABLED", DEBUG)
+
+# Perintah seed data demo hanya untuk pengembangan/staging. Di produksi
+# (DEBUG=False) perintah menolak berjalan kecuali diizinkan eksplisit.
+DEMO_SEED_ALLOWED = _env_bool("DEMO_SEED_ALLOWED", DEBUG)

@@ -8,7 +8,11 @@
     <div class="card">
       <div class="card-body">
         <h1 class="h4 mb-1">{{ title }}</h1>
-        <p class="small text-muted mb-4">Isi informasi aset sesuai kondisi usaha Anda saat ini.</p>
+        <p class="small text-muted mb-3">Asetku mencatat alat operasional seperti rak, tray, lampu, alat panen, dan pengemasan. Ini bukan aset pembiayaan atau jaminan kredit.</p>
+        <div class="alert alert-info small mb-4" role="note">
+          Field tenor dan cicilan ijarah hanya perlu diisi bila Anda memilih skema
+          <strong>Ijarah (simulasi)</strong>.
+        </div>
 
         {% if form.non_field_errors %}
         <div class="alert alert-danger" role="alert">
@@ -23,7 +27,7 @@
               data-confirm-ok="Ya, simpan aset">
           {% csrf_token %}
           {% for field in form %}
-          <div class="form-group mb-3">
+          <div class="form-group mb-3{% if field.name == 'ijarah_duration_months' or field.name == 'ijarah_monthly_payment' %} ijarah-field{% endif %}">
             <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
             {{ field }}
             {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
@@ -42,4 +46,28 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  "use strict";
+  const scheme = document.getElementById("id_financing_scheme");
+  const ijarahFields = document.querySelectorAll(".ijarah-field");
+  if (!scheme || !ijarahFields.length) return;
+
+  function syncIjarahFields() {
+    const isIjarah = scheme.value === "ijarah";
+    ijarahFields.forEach(function (field) {
+      field.hidden = !isIjarah;
+      field.querySelectorAll("input, select, textarea").forEach(function (input) {
+        input.disabled = !isIjarah;
+      });
+    });
+  }
+
+  scheme.addEventListener("change", syncIjarahFields);
+  syncIjarahFields();
+})();
+</script>
 {% endblock %}

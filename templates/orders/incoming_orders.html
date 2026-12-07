@@ -10,13 +10,20 @@
   </div>
 </div>
 
+{% include "orders/_order_filters.html" %}
+
 {% if orders %}
   {% include "orders/_order_table.html" with perspective="farmer" %}
 {% else %}
 <div class="empty-state">
   <div class="empty-icon"><svg class="icon" width="48" height="48"><use href="#icon-package"/></svg></div>
+  {% if query or status_filter %}
+  <h3>Tidak ada pesanan yang cocok</h3>
+  <p>Coba kata kunci atau status lain.</p>
+  {% else %}
   <h3>Belum ada pesanan masuk</h3>
   <p>Belum ada pesanan yang masuk untuk Anda.</p>
+  {% endif %}
 </div>
 {% endif %}
 

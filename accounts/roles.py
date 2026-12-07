@@ -381,7 +381,7 @@ ROLE_GUIDES = {
         "is_amber": False,
         "summary": "Periksa kualitas produk sebelum pesanan boleh dikirim.",
         "steps": [
-            "Buka <strong>Antrean QC</strong> untuk melihat produk yang diajukan petani.",
+            "Buka <strong>Qualityku (Antrean QC)</strong> untuk melihat produk yang diajukan petani.",
             "Periksa visual, kebersihan, kesegaran, dan kesesuaian berat.",
             "Tulis catatan perbaikan bila perlu, lalu pilih <strong>Lolos QC</strong> atau <strong>Tidak lolos QC</strong>.",
             "Produk yang ditolak tidak dapat masuk proses pengiriman.",

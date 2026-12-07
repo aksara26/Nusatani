@@ -147,3 +147,30 @@ class QualityControlTests(TestCase):
         self.client.login(username="petaniuji", password="password123")
         response = self.client.get(reverse("quality_control:queue"))
         self.assertEqual(response.status_code, 403)
+
+    def test_queue_search_and_status_filter(self):
+        order = self.make_order(status=OrderStatus.MENUNGGU_QC.value)
+        inspection = self.make_inspection(order.items.first())
+        self.client.login(username="qcuJI", password="password123")
+
+        response = self.client.get(
+            reverse("quality_control:queue"), {"q": order.order_number}
+        )
+        self.assertContains(response, order.order_number)
+
+        response = self.client.get(
+            reverse("quality_control:queue"), {"q": "tidak-ada"}
+        )
+        self.assertNotContains(response, order.order_number)
+
+        response = self.client.get(
+            reverse("quality_control:queue"),
+            {"status": QcStatus.MENUNGGU.value},
+        )
+        self.assertContains(response, order.order_number)
+
+        response = self.client.get(
+            reverse("quality_control:queue"),
+            {"status": QcStatus.DIPERIKSA.value},
+        )
+        self.assertNotContains(response, order.order_number)

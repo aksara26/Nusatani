@@ -86,6 +86,27 @@ class DeliveryFlowTests(TestCase):
         self.assertIsNotNone(delivery.received_at)
         self.assertEqual(Order.objects.get(pk=order.pk).status, OrderStatus.SELESAI.value)
 
+    def test_delivery_list_search_and_status_filter(self):
+        order = self.make_order()
+        self.client.login(username="petaniuji", password="password123")
+        self.client.post(
+            reverse("deliveries:prepare", args=[order.pk]),
+            {"courier_name": "Kurir ABC", "tracking_number": "", "notes": ""},
+        )
+
+        response = self.client.get(
+            reverse("deliveries:list"), {"q": order.order_number}
+        )
+        self.assertContains(response, order.order_number)
+
+        response = self.client.get(reverse("deliveries:list"), {"q": "tidak-ada"})
+        self.assertNotContains(response, order.order_number)
+
+        response = self.client.get(
+            reverse("deliveries:list"), {"status": DeliveryStatus.DITERIMA.value}
+        )
+        self.assertNotContains(response, order.order_number)
+
     def test_buyer_cannot_prepare_delivery(self):
         order = self.make_order()
         self.client.login(username="konsumenuji", password="password123")
@@ -165,3 +186,46 @@ class DeliveryFlowTests(TestCase):
         self.assertContains(response, "Disiapkan")
         self.assertContains(response, "Dikirim")
         self.assertContains(response, "Diterima")
+
+    def test_buyer_can_confirm_receipt(self):
+        delivery = self.make_delivery()
+        self.client.login(username="petaniuji", password="password123")
+        self.client.post(
+            reverse("deliveries:update_status", args=[delivery.pk]),
+            {"action": "dikirim"},
+        )
+        self.client.logout()
+
+        self.client.login(username="konsumenuji", password="password123")
+        response = self.client.post(
+            reverse("deliveries:update_status", args=[delivery.pk]),
+            {"action": "diterima"},
+        )
+        self.assertEqual(response.status_code, 302)
+        delivery.refresh_from_db()
+        self.assertEqual(delivery.status, DeliveryStatus.DITERIMA.value)
+        self.assertIsNotNone(delivery.received_at)
+        self.assertEqual(Order.objects.get(pk=delivery.order_id).status, OrderStatus.SELESAI.value)
+
+    def test_buyer_cannot_mark_package_as_shipped(self):
+        delivery = self.make_delivery()
+        self.client.login(username="konsumenuji", password="password123")
+        response = self.client.post(
+            reverse("deliveries:update_status", args=[delivery.pk]),
+            {"action": "dikirim"},
+        )
+        self.assertEqual(response.status_code, 302)
+        delivery.refresh_from_db()
+        self.assertEqual(delivery.status, DeliveryStatus.DISIAPKAN.value)
+
+    def test_unrelated_user_cannot_update_delivery_status(self):
+        delivery = self.make_delivery()
+        User.objects.create_user(
+            username="lainnya", password="password123", role="consumer"
+        )
+        self.client.login(username="lainnya", password="password123")
+        response = self.client.post(
+            reverse("deliveries:update_status", args=[delivery.pk]),
+            {"action": "diterima"},
+        )
+        self.assertEqual(response.status_code, 403)

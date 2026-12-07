@@ -17,12 +17,15 @@
     <h1 class="h3 mb-1">Pengiriman {{ order.order_number }}</h1>
     <p class="small text-muted mb-0">{{ order.farmer.username }} <svg class="icon" width="14" height="14" aria-hidden="true"><use href="#icon-arrow-right"/></svg> {{ order.buyer.username }}</p>
   </div>
-  <div class="page-header-actions">
+  <div class="page-header-actions text-end">
+    <div class="small text-muted">Status kirim (simulasi 3PL)</div>
     {{ delivery.get_status_display|nt_chip|safe }}
-    <a class="btn btn-sm btn-outline-primary ms-2" href="{% url 'deliveries:track' delivery.pk %}">
-      <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-truck"/></svg>
-      Lacak
-    </a>
+    <div class="mt-2">
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'deliveries:track' delivery.pk %}">
+        <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-truck"/></svg>
+        Lacak
+      </a>
+    </div>
   </div>
 </div>
 
@@ -46,8 +49,8 @@
               <div class="fw-semibold">Dikirim</div>
               <div class="small text-muted">Kurir simulasi mencatat pengiriman.</div>
             </div>
-            <span class="chip {% if delivery.sent_at %}chip--dikirim{% else %}chip--netral{% endif %}">
-              {% if delivery.sent_at %}{{ delivery.sent_at|date:"d M Y H:i" }}{% else %}Belum{% endif %}
+            <span class="chip {% if delivery.status != 'disiapkan' and delivery.sent_at %}chip--dikirim{% else %}chip--netral{% endif %}">
+              {% if delivery.status != 'disiapkan' and delivery.sent_at %}{{ delivery.sent_at|date:"d M Y H:i" }}{% else %}Belum{% endif %}
             </span>
           </div>
           <div class="list-group-item d-flex justify-content-between align-items-start">
@@ -55,22 +58,22 @@
               <div class="fw-semibold">Diterima</div>
               <div class="small text-muted">Pesanan dinyatakan selesai.</div>
             </div>
-            <span class="chip {% if delivery.received_at %}chip--selesai{% else %}chip--netral{% endif %}">
-              {% if delivery.received_at %}{{ delivery.received_at|date:"d M Y H:i" }}{% else %}Belum{% endif %}
+            <span class="chip {% if delivery.status == 'diterima' and delivery.received_at %}chip--selesai{% else %}chip--netral{% endif %}">
+              {% if delivery.status == 'diterima' and delivery.received_at %}{{ delivery.received_at|date:"d M Y H:i" }}{% else %}Belum{% endif %}
             </span>
           </div>
         </div>
       </div>
     </div>
 
-    {% if is_farmer %}
+    {% if is_farmer or is_buyer %}
     <div class="card">
       <div class="card-header">
-        <h2 class="h6 fw-bold mb-0">Perbarui status</h2>
+        <h2 class="h6 fw-bold mb-0">Aksi pengiriman</h2>
       </div>
       <div class="card-body">
         <div class="d-flex flex-wrap gap-2">
-          {% if delivery.status == 'disiapkan' %}
+          {% if delivery.status == 'disiapkan' and is_farmer %}
           <form method="post" action="{% url 'deliveries:update_status' delivery.pk %}"
                 data-confirm="Tandai pengiriman {{ order.order_number }} sebagai sedang dikirim?"
                 data-confirm-title="Tandai dikirim"
@@ -88,10 +91,16 @@
             <input type="hidden" name="action" value="diterima">
             <button type="submit" class="btn btn-sm btn-primary">Tandai diterima</button>
           </form>
+          {% elif delivery.status == 'disiapkan' %}
+          <span class="chip chip--siap">Menunggu petani mengirim paket</span>
           {% else %}
           <span class="chip chip--selesai">Pengiriman selesai</span>
           {% endif %}
         </div>
+        <p class="small text-muted mb-0 mt-2">
+          Status pesanan saat ini: <strong>{{ order.get_status_display }}</strong>.
+          Status kirim dan status pesanan adalah dua hal berbeda.
+        </p>
       </div>
     </div>
     {% endif %}
@@ -109,7 +118,7 @@
           <dt class="col-5 text-muted">Status pesanan</dt><dd class="col-7">{{ order.get_status_display }}</dd>
         </dl>
         {% if delivery.notes %}<p class="small text-muted mt-3 mb-0">{{ delivery.notes }}</p>{% endif %}
-        <div class="alert alert-info small mt-3 mb-0">Kurir dan pelacakan hanya simulasi pada MVP.</div>
+        <div class="alert alert-info small mt-3 mb-0">Kurir dan pelacakan menggunakan data simulasi, bukan pengiriman fisik.</div>
       </div>
     </div>
   </div>

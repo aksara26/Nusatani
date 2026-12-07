@@ -1,0 +1,26 @@
+<form class="card mb-4" method="get" role="search" aria-label="Cari dan filter pesanan">
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-md">
+        <label class="form-label small fw-semibold" for="orderSearch">Cari pesanan</label>
+        <input class="form-control" type="search" id="orderSearch" name="q"
+               value="{{ query }}" placeholder="No. pesanan, nama pembeli/petani, atau produk">
+      </div>
+      <div class="col-12 col-md-auto">
+        <label class="form-label small fw-semibold" for="orderStatus">Status</label>
+        <select class="form-select" id="orderStatus" name="status">
+          <option value="">Semua status</option>
+          {% for value, label in status_choices %}
+          <option value="{{ value }}"{% if value == status_filter %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-auto d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Cari</button>
+        {% if query or status_filter %}
+        <a class="btn btn-outline-secondary" href="{{ request.path }}">Reset</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</form>

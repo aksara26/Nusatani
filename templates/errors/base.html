@@ -1,0 +1,38 @@
+{% load static %}<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Galat{% endblock %} — NusaTani</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
+  <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+</head>
+<body class="is-public d-flex flex-column min-vh-100">
+  <header class="container py-4">
+    <a class="d-inline-flex align-items-center gap-2 text-decoration-none" href="{% url 'home' %}">
+      <img src="{% static 'images/logo-mark.svg' %}" width="36" height="36" alt="" aria-hidden="true">
+      <span class="fw-bold" style="font-size:1.2rem;color:var(--heading);">NusaTani</span>
+    </a>
+  </header>
+
+  <main id="main-content" class="container flex-grow-1 d-flex align-items-center justify-content-center py-5">
+    <div class="text-center" style="max-width:560px;">
+      <div class="section-kicker mb-2">{% block kicker %}Galat{% endblock %}</div>
+      <div style="font-size:4.5rem;font-weight:800;line-height:1;color:var(--primary);">{% block code %}404{% endblock %}</div>
+      <h1 class="h3 mt-3 mb-2">{% block heading %}Halaman tidak ditemukan{% endblock %}</h1>
+      <p class="text-muted mb-4">{% block message %}Alamat yang Anda buka tidak tersedia.{% endblock %}</p>
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <a class="btn btn-primary" href="{% url 'home' %}">Kembali ke beranda</a>
+        <a class="btn btn-outline-secondary" href="{% url 'accounts:login' %}">Masuk</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="container py-4 text-center small" style="color:var(--muted-2);border-top:1px solid var(--border);">
+    © 2026 NusaTani · Transaksi, kurir, dan pembiayaan bersifat simulasi.
+  </footer>
+</body>
+</html>

@@ -1,15 +1,45 @@
 {% extends "base.html" %}
 {% load dashboard_icons %}
 
-{% block title %}Antrean QC — NusaTani{% endblock %}
+{% block title %}Qualityku — Antrean QC — NusaTani{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div class="page-header-title">
-    <h1 class="h3 mb-1">Antrean Pemeriksaan QC</h1>
-    <p class="small text-muted mb-0">Periksa produk yang diajukan petani sebelum pesanan dapat dikirim.</p>
+    <h1 class="h3 mb-1">Qualityku — Antrean Pemeriksaan QC</h1>
+    <p class="small text-muted mb-0">
+      Qualityku adalah antrean pemeriksaan Quality Control untuk produk yang diajukan
+      petani sebelum pesanan dapat dikirim.
+    </p>
   </div>
 </div>
+
+<form class="card mb-4" method="get" role="search" aria-label="Cari dan filter antrean QC">
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-md">
+        <label class="form-label small fw-semibold" for="qcSearch">Cari antrean</label>
+        <input class="form-control" type="search" id="qcSearch" name="q"
+               value="{{ query }}" placeholder="Produk, no. pesanan, atau petani">
+      </div>
+      <div class="col-12 col-md-auto">
+        <label class="form-label small fw-semibold" for="qcStatus">Status QC</label>
+        <select class="form-select" id="qcStatus" name="status">
+          <option value="">Semua status</option>
+          {% for value, label in status_choices %}
+          <option value="{{ value }}"{% if value == status_filter %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-auto d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Cari</button>
+        {% if query or status_filter %}
+        <a class="btn btn-outline-secondary" href="{{ request.path }}">Reset</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</form>
 
 {% if inspections %}
 <div class="card">
@@ -18,12 +48,12 @@
       <table class="table table-stack align-middle mb-0">
         <thead>
           <tr>
-            <th data-label="Produk">Produk</th>
-            <th data-label="No. Pesanan">No. Pesanan</th>
-            <th data-label="Petani">Petani</th>
-            <th data-label="Jumlah">Jumlah</th>
-            <th data-label="Status QC">Status QC</th>
-            <th class="text-end" data-label="Aksi">Aksi</th>
+            <th scope="col" data-label="Produk">Produk</th>
+            <th scope="col" data-label="No. Pesanan">No. Pesanan</th>
+            <th scope="col" data-label="Petani">Petani</th>
+            <th scope="col" data-label="Jumlah">Jumlah</th>
+            <th scope="col" data-label="Status QC">Status QC</th>
+            <th scope="col" class="text-end" data-label="Aksi">Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -52,7 +82,13 @@
 <div class="empty-state">
   <div class="empty-icon"><svg class="icon" width="48" height="48"><use href="#icon-clipboard-check"/></svg></div>
   <h3>Antrean kosong</h3>
-  <p>Belum ada produk yang menunggu pemeriksaan.</p>
+  <p>
+    {% if query or status_filter %}
+      Tidak ada antrean yang cocok dengan pencarian atau filter status.
+    {% else %}
+      Belum ada produk yang menunggu pemeriksaan.
+    {% endif %}
+  </p>
 </div>
 {% endif %}
 

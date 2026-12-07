@@ -1,7 +1,8 @@
 """Buat/perbaiki akun demo NusaTani dengan password yang pasti benar."""
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from accounts.roles import Role
 
@@ -32,10 +33,25 @@ class Command(BaseCommand):
             action="store_true",
             help="Hanya laporkan status akun tanpa mengubahnya.",
         )
+        parser.add_argument(
+            "--force",
+            action="store_true",
+            help="Izinkan seed saat DEBUG=False (khusus staging/uji).",
+        )
 
     def handle(self, *args, **options):
         password = options["password"]
         check_only = options["check"]
+        if (
+            not check_only
+            and not getattr(settings, "DEMO_SEED_ALLOWED", False)
+            and not options["force"]
+        ):
+            raise CommandError(
+                "Seed akun demo diblokir karena DEBUG=False. Jalankan di lingkungan "
+                "pengembangan, set DEMO_SEED_ALLOWED=True, atau tambahkan --force "
+                "hanya untuk staging/uji."
+            )
         User = get_user_model()
         updated = 0
         created = 0

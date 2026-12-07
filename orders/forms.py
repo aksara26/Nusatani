@@ -88,6 +88,32 @@ class OrderStatusForm(forms.Form):
         _apply_bootstrap_styles(self)
 
 
+class OrderMessageForm(forms.Form):
+    """Form kirim pesan chat pada satu pesanan."""
+
+    body = forms.CharField(
+        label="Pesan",
+        max_length=1000,
+        required=False,
+        widget=forms.Textarea(
+            attrs={
+                "rows": 3,
+                "placeholder": "Tulis pertanyaan atau informasi untuk pihak lain di pesanan ini…",
+            }
+        ),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _apply_bootstrap_styles(self)
+
+    def clean_body(self):
+        body = self.cleaned_data["body"].strip()
+        if not body:
+            raise forms.ValidationError("Pesan tidak boleh kosong.")
+        return body
+
+
 class PaymentForm(forms.ModelForm):
     class Meta:
         model = PaymentRecord

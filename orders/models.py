@@ -203,6 +203,38 @@ class PaymentStatus(models.TextChoices):
     PENGEMBALIAN_DANA = "pengembalian_dana", "Pengembalian dana disimulasikan"
 
 
+class OrderMessage(models.Model):
+    """Pesan chat internal antara pembeli dan petani pada satu pesanan.
+
+    Chat dibatasi pada pesanan terkait agar pembeli dan petani tidak saling
+    mengirim pesan bebas di luar konteks transaksi.
+    """
+
+    order = models.ForeignKey(
+        Order,
+        on_delete=models.CASCADE,
+        related_name="chat_messages",
+        verbose_name="Pesanan",
+    )
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="order_chat_messages",
+        verbose_name="Pengirim",
+    )
+    body = models.TextField(verbose_name="Pesan")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Dikirim pada")
+    read_at = models.DateTimeField(null=True, blank=True, verbose_name="Dibaca pada")
+
+    class Meta:
+        ordering = ["created_at"]
+        verbose_name = "Pesan chat pesanan"
+        verbose_name_plural = "Pesan chat pesanan"
+
+    def __str__(self):
+        return f"{self.order.order_number}: {self.body[:40]}"
+
+
 class PaymentRecord(models.Model):
     """Catatan pembayaran simulasi; aplikasi tidak menyimpan atau menahan uang."""
 

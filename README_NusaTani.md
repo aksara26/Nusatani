@@ -69,7 +69,7 @@ Detail pengerjaan sesuai peta prioritas di Bab 1. Centang satu per satu setelah 
 - [ ] Menyiapkan `.gitignore` dan `.env.example`, memastikan `.env` tidak ikut ter-commit.
 - [ ] Mengunggah kode ke GitHub.
 - [ ] Membuat Web Service Render dan menghubungkan repository `nusatani`.
-- [ ] Mengisi environment variables: `SECRET_KEY`, `DEBUG`, `DATABASE_URL`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`.
+- [ ] Mengisi environment variables: `SECRET_KEY`, `DEBUG`, `DATABASE_URL`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DEMO_LOGIN_ENABLED=False`, `DEMO_SEED_ALLOWED=False`.
 - [ ] Menyiapkan `build.sh` dan Start Command `gunicorn config.wsgi:application`.
 - [ ] Mengaktifkan WhiteNoise untuk file static.
 - [ ] Memverifikasi `migrate` dan `collectstatic` berjalan di Render.
@@ -738,6 +738,8 @@ Pada bagian Environment di Render, masukkan:
 | `DATABASE_URL` | Connection string PostgreSQL Supabase |
 | `ALLOWED_HOSTS` | Host Render aplikasi |
 | `CSRF_TRUSTED_ORIGINS` | URL HTTPS Render aplikasi |
+| `DEMO_LOGIN_ENABLED` | `False` (mematikan tombol masuk demo) |
+| `DEMO_SEED_ALLOWED` | `False` (memblokir seed data demo) |
 
 Contoh format URL:
 
@@ -746,6 +748,11 @@ https://nama-aplikasi.onrender.com
 ```
 
 Jangan menggunakan contoh URL tersebut sebagai alamat final sebelum Render memberikan alamat aplikasi.
+
+> **Penting:** jangan menjalankan `seed_demo_users` atau `seed_demo_data` di produksi.
+> Sejak perbaikan P3, kedua perintah menolak berjalan saat `DEBUG=False`. Jika benar-benar
+> diperlukan untuk staging, set `DEMO_SEED_ALLOWED=True` atau tambahkan `--force`, lalu
+> bersihkan data demo dengan `purge_demo_data --yes` sebelum dipakai pengguna nyata.
 
 ### Langkah 5 — Deploy
 

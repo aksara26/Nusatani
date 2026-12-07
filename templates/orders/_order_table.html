@@ -6,14 +6,14 @@
       <table class="table table-stack align-middle mb-0">
         <thead>
           <tr>
-            <th data-label="No. Pesanan">No. Pesanan</th>
-            {% if perspective == 'farmer' %}<th data-label="Pembeli">Pembeli</th>{% else %}<th data-label="Petani">Petani</th>{% endif %}
-            <th data-label="Produk">Produk</th>
-            <th data-label="Jumlah">Jumlah</th>
-            <th data-label="Total">Total</th>
-            <th data-label="Status">Status</th>
-            <th data-label="Tanggal">Tanggal</th>
-            <th class="text-end" data-label="Aksi">Aksi</th>
+            <th scope="col" data-label="No. Pesanan">No. Pesanan</th>
+            {% if perspective == 'farmer' %}<th scope="col" data-label="Pembeli">Pembeli</th>{% else %}<th scope="col" data-label="Petani">Petani</th>{% endif %}
+            <th scope="col" data-label="Produk">Produk</th>
+            <th scope="col" data-label="Jumlah">Jumlah</th>
+            <th scope="col" data-label="Total">Total</th>
+            <th scope="col" data-label="Status">Status</th>
+            <th scope="col" data-label="Tanggal">Tanggal</th>
+            <th scope="col" class="text-end" data-label="Aksi">Aksi</th>
           </tr>
         </thead>
         <tbody>

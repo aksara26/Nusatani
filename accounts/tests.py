@@ -7,7 +7,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -473,3 +473,56 @@ class GuideAndProfileTests(TestCase):
         user.refresh_from_db()
         self.assertEqual(user.first_name, "Sari")
         self.assertEqual(user.email, "sari@example.com")
+
+
+class ProductionHardeningTests(TestCase):
+    """Memastikan pengamanan produksi dan halaman pendukung tetap bekerja."""
+
+    @override_settings(DEMO_LOGIN_ENABLED=False)
+    def test_demo_login_endpoint_is_blocked_when_disabled(self):
+        call_command("seed_demo_users", verbosity=0)
+        response = self.client.post(
+            reverse("accounts:demo_login"), {"role": "farmer"}
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        # Blok demo harus hilang dari HTML, bukan hanya tombolnya.
+        login_page = self.client.get(reverse("accounts:login"))
+        self.assertNotContains(login_page, "atau masuk cepat")
+        self.assertNotContains(login_page, 'id="demoRoleInput"')
+
+    def test_demo_login_section_is_shown_when_enabled(self):
+        response = self.client.get(reverse("accounts:login"))
+        self.assertContains(response, "atau masuk cepat")
+        self.assertContains(response, 'id="demoRoleInput"')
+
+    @override_settings(DEMO_SEED_ALLOWED=False)
+    def test_seed_commands_blocked_when_not_allowed(self):
+        with self.assertRaises(CommandError):
+            call_command("seed_demo_users", verbosity=0)
+        with self.assertRaises(CommandError):
+            call_command("seed_demo_data", verbosity=0)
+
+    def test_status_page_and_health_endpoint(self):
+        response = self.client.get(reverse("status"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Status layanan")
+        self.assertContains(response, "Database")
+
+        health = self.client.get(reverse("health"))
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.json()["status"], "ok")
+
+    @override_settings(DEBUG=False)
+    def test_custom_404_page_is_used(self):
+        response = self.client.get("/halaman-tidak-ada/")
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "Halaman tidak ditemukan", status_code=404)
+        self.assertContains(response, "Kembali ke beranda", status_code=404)
+
+    def test_bootstrap_is_served_locally(self):
+        response = self.client.get(reverse("accounts:guide"))
+        self.assertContains(response, "vendor/bootstrap/bootstrap.min.css")
+        self.assertContains(response, "vendor/bootstrap/bootstrap.bundle.min.js")
+        self.assertNotContains(response, "cdn.jsdelivr.net")

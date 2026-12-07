@@ -13,7 +13,7 @@ Semua gambar diambil dari aplikasi yang berjalan dengan **database demo sementar
 | `publik/` | Panduan, login, Tentang Nusatani, kredit gambar | 5 |
 | `qualityku/` | Dashboard QC, antrean QC, form periksa | 3 |
 | `status-pengiriman-3pl/` | Daftar, detail, dan lacak pengiriman per peran | 8 |
-| `pesananku/` | Pesanan masuk/saya dan detail pesanan per peran | 8 |
+| `pesananku/` | Pesanan masuk/saya, detail pesanan, dan chat per pesanan | 11 |
 | `sisaku/` | Katalog produk surplus (HOREKA & konsumen) | 2 |
 | `asetku/` | Daftar, detail, dan tambah aset petani | 3 |
 | `banku/` | Dashboard bank, daftar petani mitra, Performaku petani | 3 |
@@ -21,7 +21,7 @@ Semua gambar diambil dari aplikasi yang berjalan dengan **database demo sementar
 | `produk-petani/` | Produk saya dan tambah produk | 2 |
 | `mentorship/` | Dashboard, daftar, detail, tambah pendampingan | 4 |
 
-Total: **42 screenshot**.
+Total: **45 screenshot**.
 
 ## Daftar file
 
@@ -56,6 +56,9 @@ Total: **42 screenshot**.
 - `horeka-form-pesan-surplus.png`
 - `konsumen-pesanan-saya.png`
 - `konsumen-detail-pesanan.png`
+- `chat-pesanan-horeka.png`
+- `chat-pesanan-konsumen.png`
+- `chat-pesanan-petani.png`
 
 ### sisaku/
 - `horeka-katalog-surplus.png`

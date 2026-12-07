@@ -7,9 +7,9 @@
 <!-- Dashboard Hero -->
 <div class="dashboard-hero">
   <div>
-    <div class="section-kicker mb-2">BANKKU · {% now "d M Y" %}</div>
+    <div class="section-kicker mb-2">BANKKU · Penilaian mitra bank · {% now "d M Y" %}</div>
     <h1 class="mb-1">BANKKU</h1>
-    <p class="mb-0">Pantau performa usaha petani dan indikator pembiayaan sebagai simulasi.</p>
+    <p class="mb-0">BANKKU — penilaian mitra bank terhadap performa usaha petani (simulasi).</p>
   </div>
   <div class="dashboard-hero-mark d-none d-lg-flex" aria-hidden="true">
     <svg class="icon" width="28" height="28"><use href="#icon-landmark"/></svg>
@@ -51,13 +51,13 @@
       <table class="table table-stack align-middle mb-0">
         <thead>
           <tr>
-            <th data-label="Petani">Petani</th>
-            <th data-label="Pesanan">Pesanan</th>
-            <th data-label="Nilai pesanan">Nilai pesanan</th>
-            <th data-label="Pemenuhan">Pemenuhan</th>
-            <th data-label="Lolos QC">Lolos QC</th>
-            <th data-label="Indikator simulasi">Indikator simulasi</th>
-            <th class="text-end" data-label="Aksi">Aksi</th>
+            <th scope="col" data-label="Petani">Petani</th>
+            <th scope="col" data-label="Pesanan">Pesanan</th>
+            <th scope="col" data-label="Nilai pesanan">Nilai pesanan</th>
+            <th scope="col" data-label="Pemenuhan">Pemenuhan</th>
+            <th scope="col" data-label="Lolos QC">Lolos QC</th>
+            <th scope="col" data-label="Indikator simulasi">Indikator simulasi</th>
+            <th scope="col" class="text-end" data-label="Aksi">Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -130,10 +130,10 @@
           <table class="table table-stack small align-middle mb-0">
             <thead>
               <tr>
-                <th data-label="No. pesanan">No. pesanan</th>
-                <th data-label="Pembeli">Pembeli</th>
-                <th data-label="Status">Status</th>
-                <th class="text-end" data-label="Nilai">Nilai</th>
+                <th scope="col" data-label="No. pesanan">No. pesanan</th>
+                <th scope="col" data-label="Pembeli">Pembeli</th>
+                <th scope="col" data-label="Status">Status</th>
+                <th scope="col" class="text-end" data-label="Nilai">Nilai</th>
               </tr>
             </thead>
             <tbody>
@@ -174,7 +174,7 @@
 <div class="mvp-notice">
   <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#icon-info-circle"/></svg>
   <div>
-    <small>Seluruh indikator pada BANKKU adalah simulasi untuk demonstrasi. Bukan keputusan kredit, penilaian resmi, atau layanan pembiayaan.</small>
+    <small>Seluruh indikator pada BANKKU adalah simulasi. Bukan keputusan kredit, penilaian resmi, atau layanan pembiayaan.</small>
   </div>
 </div>
 {% endblock %}

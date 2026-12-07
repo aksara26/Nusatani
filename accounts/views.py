@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.core.exceptions import PermissionDenied
+from django.http import Http404
 from django.db.models import Avg, Count
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
@@ -79,7 +80,7 @@ class NusaTaniLoginView(LoginView):
             context["selected_role_config"] = all_demo_roles[0]
         else:
             context["selected_role_config"] = None
-        context["demo_login_enabled"] = getattr(settings, "DEMO_LOGIN_ENABLED", True)
+        context["demo_login_enabled"] = getattr(settings, "DEMO_LOGIN_ENABLED", False)
         return context
 
     def form_valid(self, form):
@@ -113,6 +114,9 @@ def demo_login(request):
     tidak termasuk agar tidak bisa diakses lewat tombol demo.
     """
     from django.contrib.auth import get_user_model, login
+
+    if not getattr(settings, "DEMO_LOGIN_ENABLED", False):
+        raise Http404("Login demo tidak tersedia.")
 
     role = (request.POST.get("role") or request.GET.get("role") or "").strip()
     config = DEMO_ROLE_ACCOUNTS.get(role)
@@ -330,7 +334,10 @@ def _curve_chart(
 def _order_activity(order, meta_prefix=""):
     return {
         "title": order.order_number,
-        "meta": f"{meta_prefix}{order.created_at:%d %b %Y}",
+        "meta": (
+            f"{meta_prefix}dibuat {order.created_at:%d %b %Y} · "
+            f"diperbarui {order.updated_at:%d %b %Y %H:%M}"
+        ),
         "badge": order.get_status_display(),
         "badge_class": order.status_badge_class,
         "url": reverse("orders:detail", args=[order.pk]),
