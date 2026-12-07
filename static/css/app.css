@@ -692,11 +692,6 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   display: flex;
   flex-direction: column;
   min-height: 150px;
-  transition: var(--transition);
-}
-.kpi-card:hover {
-  box-shadow: var(--shadow);
-  transform: translateY(-2px);
 }
 
 .kpi-icon {
@@ -866,7 +861,7 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   min-height: 140px;
 }
 .focus-card-link:hover,
-.focus-card-link:focus {
+.focus-card-link:focus-visible {
   transform: translateY(-3px);
   box-shadow: var(--shadow-lg);
   border-color: var(--primary);
@@ -915,7 +910,8 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   color: var(--primary);
   transition: var(--transition-fast);
 }
-.focus-card-link:hover .focus-card-arrow {
+.focus-card-link:hover .focus-card-arrow,
+.focus-card-link:focus-visible .focus-card-arrow {
   transform: translateX(4px);
   background: var(--primary);
   color: #fff;
@@ -1080,18 +1076,20 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
 /* =========================
    9. Badges / Chips
    ========================= */
+/* Badge dan chip adalah keluarga yang sama: ukuran, bentuk, dan
+   kapitalisasinya disamakan agar status tidak terlihat seperti dua gaya
+   berbeda di halaman yang berdampingan. */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 0.3rem 0.7rem;
   border-radius: var(--radius-pill);
   border: 1px solid transparent;
   line-height: 1;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: normal;
 }
 
 .badge-primary {
@@ -1101,27 +1099,27 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
 }
 .badge-success {
   background: var(--success-soft);
-  color: var(--success);
-  border-color: var(--success);
+  color: #25562f;
+  border-color: #b9d5a1;
 }
 .badge-warning {
   background: var(--warning-soft);
-  color: var(--warning);
-  border-color: var(--warning);
+  color: #7a4a12;
+  border-color: #e2c48a;
 }
 .badge-info {
   background: var(--info-soft);
-  color: var(--info);
-  border-color: var(--info);
+  color: #1f4d7a;
+  border-color: #b6d2ea;
 }
 .badge-danger {
   background: var(--danger-soft);
-  color: var(--danger);
-  border-color: var(--danger);
+  color: #8a2727;
+  border-color: #e3b4b4;
 }
 .badge-secondary {
   background: var(--surface-2);
-  color: var(--muted);
+  color: #3f4a3a;
   border-color: var(--border);
 }
 
@@ -1135,6 +1133,7 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   padding: 0.3rem 0.7rem;
   border-radius: var(--radius-pill);
   border: 1px solid transparent;
+  line-height: 1;
 }
 .chip .icon { width: 12px; height: 12px; }
 .chip .nt-icon { width: 12px; height: 12px; }

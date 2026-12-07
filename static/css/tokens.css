@@ -69,9 +69,21 @@
   /* Layout */
   --navbar-height: 68px;
 
-  /* Transitions */
-  --transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-fast: all 0.12s ease-out;
+  /* Transitions — properti eksplisit agar perubahan layout (lebar, tinggi,
+     padding) tidak ikut dianimasikan dan tidak memicu reflow. */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --transition: background-color 0.18s var(--ease-standard),
+    border-color 0.18s var(--ease-standard),
+    color 0.18s var(--ease-standard),
+    box-shadow 0.18s var(--ease-standard),
+    transform 0.18s var(--ease-standard),
+    opacity 0.18s var(--ease-standard);
+  --transition-fast: background-color 0.12s ease-out,
+    border-color 0.12s ease-out,
+    color 0.12s ease-out,
+    box-shadow 0.12s ease-out,
+    transform 0.12s ease-out,
+    opacity 0.12s ease-out;
 
   /* Blur */
   --blur-sm: 8px;
