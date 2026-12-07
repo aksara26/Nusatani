@@ -796,7 +796,8 @@ Jika Render tetap meminta kartu pada paket Free, **PythonAnywhere Beginner** dap
 6. Salin isi `deploy/pythonanywhere_wsgi.py` ke `/var/www/<username>_pythonanywhere_com_wsgi.py`, lalu ganti `<username>` pada variabel `path`.
 7. Tambahkan mapping **Static files**: URL `/static/` → `/home/<username>/Nusatani/staticfiles` dan URL `/media/` → `/home/<username>/Nusatani/media`.
 8. Aktifkan **Force HTTPS**, lalu klik **Reload**.
-9. Verifikasi `https://<username>.pythonanywhere.com/health/` menampilkan `{"status":"ok","database":"ok"}`, lalu uji login sesuai Skenario 1–3.
+9. Setelah `.env` berisi `SECRET_KEY` yang kuat dan `DEMO_LOGIN_ENABLED=True`, jalankan `python manage.py reset_demo --yes` lalu `python manage.py check_demo` untuk memeriksa data dan halaman demo.
+10. Verifikasi `https://<username>.pythonanywhere.com/health/` menampilkan `{"status":"ok","database":"ok"}`, lalu uji login sesuai Skenario 1–3.
 
 Catatan: `build.sh` tidak dipakai pada jalur PythonAnywhere. Web app gratis kedaluwarsa setelah sekitar satu bulan; perpanjang melalui tombol **Run until ...** di tab Web.
 

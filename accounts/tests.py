@@ -1,6 +1,7 @@
 """Verifikasi alur login dan dashboard untuk seluruh akun demo NusaTani."""
 
 from decimal import Decimal
+from io import StringIO
 from pathlib import Path
 
 from django.conf import settings
@@ -280,6 +281,20 @@ class ResetDemoCommandTests(TestCase):
         delivery = Order.objects.get(order_number="NT-DEMO-0005").delivery
         self.assertIsNotNone(delivery.sla_started_at)
         self.assertEqual(delivery.sla_minutes, 120)
+
+
+class CheckDemoCommandTests(TestCase):
+    def test_check_demo_reports_ready_after_reset(self):
+        call_command("reset_demo", "--yes", verbosity=0)
+
+        output = StringIO()
+        call_command("check_demo", stdout=output)
+        text = output.getvalue()
+
+        self.assertIn("Siap demo", text)
+        self.assertNotIn("[GAGAL]", text)
+        self.assertIn("detail pesanan DP (petani)", text)
+        self.assertIn("keputusan pembiayaan bank", text)
 
 
 class GuideAndProfileTests(TestCase):

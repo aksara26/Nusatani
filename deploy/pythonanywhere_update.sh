@@ -29,13 +29,24 @@ else
 fi
 
 echo "==> Memasang dependensi"
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+
+echo "==> Preflight konfigurasi"
+python -c "import sys; print('Python  :', sys.executable)"
+python -c "import config.settings; print('Settings: OK')"
+python manage.py check
 
 echo "==> Menjalankan migrasi database"
 python manage.py migrate --noinput
 
 echo "==> Mengumpulkan static files"
 python manage.py collectstatic --noinput
+
+echo "==> Smoke test demo (informatif, tidak mengubah data)"
+python manage.py check_demo || {
+  echo "Smoke test menemukan masalah. Jalankan 'python manage.py reset_demo --yes'"
+  echo "setelah memastikan database bukan data nyata, lalu ulangi check_demo."
+}
 
 echo "==> Versi aktif:"
 git log -1 --oneline
