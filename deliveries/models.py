@@ -90,6 +90,16 @@ class Delivery(models.Model):
         return int((self.sla_deadline - end).total_seconds() // 60)
 
     @property
+    def sla_progress_percent(self):
+        """Persentase sisa SLA (0-100) untuk progress bar."""
+        if not self.sla_minutes or self.sla_deadline is None:
+            return 0
+        remaining = self.sla_remaining_minutes
+        if remaining is None:
+            return 0
+        return max(0, min(100, round(remaining * 100 / self.sla_minutes)))
+
+    @property
     def sla_status_label(self):
         if self.sla_deadline is None:
             return "Belum dimulai"

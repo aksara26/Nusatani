@@ -5,7 +5,7 @@
    ========================= */
 .public-hero {
   background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-card-lg);
   padding: var(--space-12) var(--space-8);
   margin-bottom: var(--space-8);
   color: #fff;
@@ -89,7 +89,7 @@
 .dashboard-hero {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-card-lg);
   box-shadow: var(--shadow-sm);
   padding: var(--space-6) var(--space-8);
   margin-bottom: var(--space-6);
@@ -129,6 +129,29 @@
   display: block;
   width: 56px;
   height: 56px;
+}
+
+/* Laptop 720p: ringkas hero agar kartu KPI tetap terlihat tanpa scroll. */
+@media (max-height: 820px) {
+  .dashboard-hero {
+    padding: var(--space-4) var(--space-6);
+    margin-bottom: var(--space-4);
+  }
+  .dashboard-hero .section-kicker {
+    margin-bottom: var(--space-1);
+  }
+  .dashboard-hero h1 {
+    margin-bottom: var(--space-1);
+  }
+  .dashboard-hero p {
+    margin-bottom: 0;
+  }
+  .dashboard-hero p + p {
+    display: none;
+  }
+  .dashboard-stats {
+    margin-bottom: var(--space-4);
+  }
 }
 
 /* =========================
@@ -925,4 +948,40 @@
 }
 .btn-finish-guide {
   margin-left: auto;
+}
+
+/* =========================
+   SLA countdown (simulasi)
+   ========================= */
+.sla-countdown {
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s ease-out;
+}
+.sla-countdown.is-warning {
+  color: var(--warning);
+}
+.sla-countdown.is-late {
+  color: var(--danger);
+}
+
+.sla-progress {
+  height: 6px;
+  margin-top: var(--space-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.sla-progress-bar {
+  height: 100%;
+  width: 100%;
+  background: var(--primary);
+  border-radius: inherit;
+  transition: width 0.3s linear, background-color 0.2s ease-out;
+}
+.sla-progress-bar.is-warning {
+  background: var(--warning);
+}
+.sla-progress-bar.is-late {
+  background: var(--danger);
 }

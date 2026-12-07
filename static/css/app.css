@@ -226,7 +226,7 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   gap: 0.4rem;
   flex-shrink: 0;
   color: var(--muted-2);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -486,7 +486,7 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
 }
 
 .btn:focus-visible {
-  outline: 3px solid var(--primary-soft);
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -504,7 +504,7 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
 .form-control,
 .form-select {
   border-radius: var(--radius-control);
-  border: 2px solid var(--border);
+  border: 2px solid var(--border-input);
   background: var(--surface);
   color: var(--text);
   padding: 0.7rem 1rem;
@@ -519,12 +519,12 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
 .form-select:focus {
   border-color: var(--primary);
   background: var(--surface);
-  box-shadow: 0 0 0 4px var(--primary-soft);
+  box-shadow: 0 0 0 4px var(--focus-ring);
   outline: none;
 }
 
 .form-control::placeholder {
-  color: var(--muted-2);
+  color: var(--muted);
   opacity: 1;
 }
 
@@ -601,7 +601,7 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
 .form-check-input {
   width: 1.15em;
   height: 1.15em;
-  border: 2px solid var(--border);
+  border: 2px solid var(--border-input);
   border-radius: 4px;
   background: var(--surface);
   transition: var(--transition-fast);
@@ -613,7 +613,7 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
 }
 .form-check-input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 4px var(--primary-soft);
+  box-shadow: 0 0 0 4px var(--focus-ring);
 }
 .form-check-label {
   color: var(--text);
@@ -633,7 +633,14 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   overflow: hidden;
 }
 
-.card:hover {
+/* Kartu statis (form, tabel, ringkasan) tidak bergerak saat kursor lewat.
+   Efek angkat hanya untuk kartu yang memang bisa diklik. */
+.card--interactive {
+  cursor: pointer;
+}
+
+.card--interactive:hover,
+.card--interactive:focus-within {
   box-shadow: var(--shadow);
   transform: translateY(-2px);
 }
@@ -710,9 +717,9 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
 }
 
 .kpi-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--muted);
   margin-bottom: var(--space-1);
@@ -928,7 +935,7 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
 
 .table thead th {
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -943,6 +950,22 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   padding: var(--space-3) var(--space-4);
   vertical-align: middle;
   font-variant-numeric: tabular-nums;
+}
+
+/* Sel nominal yang rata kanan tidak boleh pecah baris. */
+.table td.text-end,
+.table th.text-end {
+  white-space: nowrap;
+}
+
+/* Utilitas nominal uang. */
+.money,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.money {
+  white-space: nowrap;
 }
 
 .table tbody tr {
@@ -1107,7 +1130,7 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 0.3rem 0.7rem;
   border-radius: var(--radius-pill);
@@ -1180,7 +1203,7 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   max-width: 460px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-card-lg);
   box-shadow: var(--shadow-lg);
   padding: var(--space-8) var(--space-6);
 }
@@ -1293,16 +1316,42 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
   background: var(--primary-faint);
 }
 .role-card input[type="radio"]:focus-visible + .role-card-inner {
-  outline: 3px solid var(--primary-soft);
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 
 .role-card-inner {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
   height: 100%;
+}
+
+/* Penanda pilihan selain warna, agar tidak bergantung pada warna saja. */
+.role-card-check {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.15s ease-out, transform 0.15s ease-out;
+}
+.role-card input[type="radio"]:checked + .role-card-inner .role-card-check {
+  opacity: 1;
+  transform: none;
+}
+.role-card:has(input[type="radio"]:checked) {
+  border-color: var(--primary);
 }
 
 .role-card-icon {

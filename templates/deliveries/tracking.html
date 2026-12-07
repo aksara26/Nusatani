@@ -67,7 +67,9 @@
             {% if delivery.sla_started_at %}
             <div class="small text-muted mt-1">
               Sisa:
-              <strong data-sla-countdown data-deadline="{{ delivery.sla_deadline_iso }}"
+              <strong class="sla-countdown" data-sla-countdown
+                      data-sla-minutes="{{ delivery.sla_minutes }}"
+                      data-deadline="{{ delivery.sla_deadline_iso }}"
                       {% if delivery.status == 'diterima' %}data-sla-frozen="1"{% endif %}>
                 {% if delivery.sla_remaining_minutes < 0 %}
                 Terlampaui {{ delivery.sla_remaining_minutes|stringformat:"d"|slice:"1:" }} menit
@@ -79,6 +81,15 @@
             {% endif %}
           </div>
         </div>
+        {% if delivery.sla_started_at %}
+        <div class="sla-progress" role="progressbar"
+             aria-label="Sisa waktu SLA pengiriman"
+             aria-valuemin="0" aria-valuemax="100"
+             aria-valuenow="{{ delivery.sla_progress_percent }}">
+          <div class="sla-progress-bar{% if delivery.sla_is_late %} is-late{% elif delivery.sla_remaining_minutes <= 30 %} is-warning{% endif %}"
+               data-sla-progress style="width: {{ delivery.sla_progress_percent }}%"></div>
+        </div>
+        {% endif %}
       </div>
     </div>
 
@@ -164,11 +175,26 @@
   const deadline = new Date(target.dataset.deadline);
   if (Number.isNaN(deadline.getTime())) return;
 
+  const totalMinutes = Number(target.dataset.slaMinutes) || 120;
+  const bar = document.querySelector("[data-sla-progress]");
+
   function render() {
     const remaining = Math.round((deadline - Date.now()) / 60000);
     target.textContent = remaining < 0
       ? "Terlampaui " + Math.abs(remaining) + " menit"
       : remaining + " menit";
+
+    const isLate = remaining <= 0;
+    const isWarning = !isLate && remaining <= 30;
+    target.classList.toggle("is-warning", isWarning);
+    target.classList.toggle("is-late", isLate);
+
+    if (bar) {
+      const percent = Math.max(0, Math.min(100, (remaining / totalMinutes) * 100));
+      bar.style.width = percent + "%";
+      bar.classList.toggle("is-warning", isWarning);
+      bar.classList.toggle("is-late", isLate);
+    }
   }
 
   render();

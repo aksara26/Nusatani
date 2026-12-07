@@ -26,8 +26,8 @@
           <tr>
             <th scope="col" data-label="Produk">Produk</th>
             <th scope="col" data-label="Varietas">Varietas</th>
-            <th scope="col" data-label="Harga">Harga</th>
-            <th scope="col" data-label="Stok">Stok</th>
+            <th scope="col" class="text-end" data-label="Harga">Harga</th>
+            <th scope="col" class="text-end" data-label="Stok">Stok</th>
             <th scope="col" data-label="Status">Status</th>
             <th scope="col" class="text-end" data-label="Aksi">Aksi</th>
           </tr>
@@ -48,8 +48,8 @@
               {% endif %}
             </td>
             <td data-label="Varietas">{{ product.variety.name }}</td>
-            <td data-label="Harga">{{ product.price|rupiah:"pack" }}</td>
-            <td data-label="Stok">{{ product.stock }} pack</td>
+            <td class="text-end" data-label="Harga">{{ product.price|rupiah:"pack" }}</td>
+            <td class="text-end" data-label="Stok">{{ product.stock }} pack</td>
             <td data-label="Status">{{ product.availability_status|nt_chip|safe }}</td>
             <td class="text-end" data-label="Aksi">
               <a class="btn btn-sm btn-outline-primary" href="{% url 'products:detail' product.pk %}">Detail</a>

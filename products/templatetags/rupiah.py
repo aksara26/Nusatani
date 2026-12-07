@@ -19,12 +19,12 @@ def rupiah(value, satuan=None):
     mengandung centuan, desimal dua digit akan ditampilkan.
     """
     if value is None or value == "":
-        base = "Rp 0"
+        base = "Rp\u00a00"
     else:
         try:
             amount = Decimal(str(value))
         except (InvalidOperation, ValueError, TypeError):
-            return "Rp 0"
+            return "Rp\u00a00"
 
         formatted = format(abs(amount), ",.2f").replace(",", "X").replace(".", ",").replace("X", ".")
         if amount < 0:
@@ -32,7 +32,8 @@ def rupiah(value, satuan=None):
         # Hilangkan ,00 kalau bilangan bulat agar output 'Rp 22.000' seperti spec.
         if formatted.endswith(",00"):
             formatted = formatted[:-3]
-        base = f"Rp {formatted}"
+        # Non-breaking space menjaga "Rp" tetap menempel pada nominal.
+        base = f"Rp\u00a0{formatted}"
 
     if satuan:
         return f"{base} / {satuan}"

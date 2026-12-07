@@ -239,7 +239,8 @@ def role_required(*allowed_roles):
 
 def _rupiah(value):
     amount = value or Decimal("0")
-    return "Rp" + "{:,.0f}".format(amount).replace(",", ".")
+    # Non-breaking space menjaga "Rp" tetap menempel pada nominal.
+    return "Rp\u00a0" + "{:,.0f}".format(amount).replace(",", ".")
 
 
 HARI_SINGKAT = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")

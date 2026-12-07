@@ -86,7 +86,7 @@
               <tr>
                 <th scope="col" data-label="Angsuran">Angsuran</th>
                 <th scope="col" data-label="Jatuh tempo">Jatuh tempo</th>
-                <th scope="col" data-label="Ujrah">Ujrah</th>
+                <th scope="col" class="text-end" data-label="Ujrah">Ujrah</th>
                 <th scope="col" data-label="Status">Status</th>
               </tr>
             </thead>
@@ -95,7 +95,7 @@
               <tr>
                 <td data-label="Angsuran">Ke-{{ installment.number }}</td>
                 <td data-label="Jatuh tempo">{{ installment.due_date|date:"d M Y" }}</td>
-                <td data-label="Ujrah">{{ installment.amount|rupiah }}</td>
+                <td class="text-end" data-label="Ujrah">{{ installment.amount|rupiah }}</td>
                 <td data-label="Status">
                   {% if installment.paid %}Lunas{% else %}Belum{% endif %}
                 </td>

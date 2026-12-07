@@ -92,7 +92,7 @@ class AssetTests(TestCase):
         self.assertEqual(asset.ijarah_total, Decimal("1800000"))
 
         listing = self.client.get(reverse("assets:list"))
-        self.assertContains(listing, "Rp 1.800.000")
+        self.assertContains(listing, "Rp\u00a01.800.000")
 
     def test_ijarah_schedule_and_autodebit_simulation(self):
         self.client.login(username="petaniuji", password="password123")

@@ -52,7 +52,7 @@
           <tr>
             <th scope="col" data-label="Petani">Petani</th>
             <th scope="col" data-label="Aset">Aset</th>
-            <th scope="col" data-label="Nominal">Nominal</th>
+            <th scope="col" class="text-end" data-label="Nominal">Nominal</th>
             <th scope="col" data-label="Status">Status</th>
             <th scope="col" data-label="Keputusan">Keputusan bank</th>
           </tr>
@@ -62,7 +62,7 @@
           <tr>
             <td data-label="Petani" class="fw-semibold">{{ application.farmer.username }}</td>
             <td data-label="Aset">{{ application.asset.name|default:"—" }}</td>
-            <td data-label="Nominal">{{ application.requested_amount|rupiah }}</td>
+            <td class="text-end" data-label="Nominal">{{ application.requested_amount|rupiah }}</td>
             <td data-label="Status">{{ application.get_status_display|nt_chip|safe }}</td>
             <td data-label="Keputusan">
               {% if application.status == 'diajukan' %}
@@ -113,10 +113,10 @@
         <thead>
           <tr>
             <th scope="col" data-label="Petani">Petani</th>
-            <th scope="col" data-label="Pesanan">Pesanan</th>
-            <th scope="col" data-label="Nilai pesanan">Nilai pesanan</th>
-            <th scope="col" data-label="Pemenuhan">Pemenuhan</th>
-            <th scope="col" data-label="Lolos QC">Lolos QC</th>
+            <th scope="col" class="text-end" data-label="Pesanan">Pesanan</th>
+            <th scope="col" class="text-end" data-label="Nilai pesanan">Nilai pesanan</th>
+            <th scope="col" class="text-end" data-label="Pemenuhan">Pemenuhan</th>
+            <th scope="col" class="text-end" data-label="Lolos QC">Lolos QC</th>
             <th scope="col" data-label="Indikator simulasi">Indikator simulasi</th>
             <th scope="col" class="text-end" data-label="Aksi">Aksi</th>
           </tr>
@@ -125,10 +125,10 @@
           {% for row in rows %}
           <tr class="{% if selected_row and row.farmer.pk == selected_row.farmer.pk %}table-primary{% endif %}">
             <td data-label="Petani" class="fw-semibold">{{ row.farmer.username }}</td>
-            <td data-label="Pesanan">{{ row.performance.total_orders }}</td>
-            <td data-label="Nilai pesanan">{{ row.performance.total_order_value|rupiah }}</td>
-            <td data-label="Pemenuhan">{{ row.performance.fulfillment_rate|floatformat:0 }}%</td>
-            <td data-label="Lolos QC">{{ row.performance.quality_pass_rate|floatformat:0 }}%</td>
+            <td class="text-end" data-label="Pesanan">{{ row.performance.total_orders }}</td>
+            <td class="text-end" data-label="Nilai pesanan">{{ row.performance.total_order_value|rupiah }}</td>
+            <td class="text-end" data-label="Pemenuhan">{{ row.performance.fulfillment_rate|floatformat:0 }}%</td>
+            <td class="text-end" data-label="Lolos QC">{{ row.performance.quality_pass_rate|floatformat:0 }}%</td>
             <td data-label="Indikator simulasi">
               {{ row.assessment.get_eligibility_display|nt_chip|safe }}
               <div class="small text-muted mt-1">{{ row.assessment.total_score|floatformat:0 }}/100</div>

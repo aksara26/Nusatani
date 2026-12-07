@@ -343,7 +343,7 @@ class OrderFlowTests(TestCase):
         response = self.client.get(reverse("orders:detail", args=[order.pk]))
         self.assertContains(response, "DP 50% (simulasi)")
         self.assertContains(response, "Sisa setelah DP")
-        self.assertContains(response, "Rp 25.000")
+        self.assertContains(response, "Rp\u00a025.000")
 
     def test_farmer_cannot_mark_payment_as_buyer(self):
         order = self.make_order()
