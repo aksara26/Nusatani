@@ -32,6 +32,39 @@
 <div class="row g-4">
   <div class="col-12 col-lg-8">
     <div class="card mb-4">
+      <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h2 class="h6 fw-bold mb-0">SLA pengiriman (simulasi)</h2>
+        <span class="chip {% if delivery.sla_is_late %}chip--dibatalkan{% elif delivery.sla_started_at %}chip--dikirim{% else %}chip--netral{% endif %}">
+          {{ delivery.sla_status_label }}
+        </span>
+      </div>
+      <div class="card-body">
+        {% if delivery.sla_started_at %}
+        <p class="small mb-2">
+          Batas waktu <strong>{{ delivery.sla_minutes }} menit</strong> sejak pengiriman disiapkan.
+          Deadline: <strong>{{ delivery.sla_deadline|date:"d M Y H:i" }}</strong>.
+        </p>
+        <p class="small mb-0">
+          Sisa waktu:
+          <strong data-sla-countdown data-deadline="{{ delivery.sla_deadline_iso }}"
+                  {% if delivery.status == 'diterima' %}data-sla-frozen="1"{% endif %}>
+            {% if delivery.sla_remaining_minutes < 0 %}
+            Terlampaui {{ delivery.sla_remaining_minutes|stringformat:"d"|slice:"1:" }} menit
+            {% else %}
+            {{ delivery.sla_remaining_minutes }} menit
+            {% endif %}
+          </strong>
+        </p>
+        {% else %}
+        <p class="small text-muted mb-0">SLA dimulai saat pengiriman disiapkan.</p>
+        {% endif %}
+        <div class="alert alert-info small mt-3 mb-0">
+          SLA 120 menit dan kurir 3PL adalah simulasi demo, bukan integrasi logistik nyata.
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-4">
       <div class="card-header">
         <h2 class="h6 fw-bold mb-0">Perjalanan pengiriman</h2>
       </div>
@@ -123,4 +156,27 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  "use strict";
+  const target = document.querySelector("[data-sla-countdown]");
+  if (!target || target.dataset.slaFrozen) return;
+
+  const deadline = new Date(target.dataset.deadline);
+  if (Number.isNaN(deadline.getTime())) return;
+
+  function render() {
+    const remaining = Math.round((deadline - Date.now()) / 60000);
+    target.textContent = remaining < 0
+      ? "Terlampaui " + Math.abs(remaining) + " menit"
+      : remaining + " menit";
+  }
+
+  render();
+  window.setInterval(render, 30000);
+})();
+</script>
 {% endblock %}

@@ -1,8 +1,13 @@
 """Simulasi kurir dan pelacakan pengiriman (Tahap 5)."""
 
+from datetime import timedelta
+
 from django.db import models
+from django.utils import timezone
 
 from orders.models import Order
+
+SLA_MINUTES_DEFAULT = 120
 
 
 class DeliveryStatus(models.TextChoices):
@@ -23,6 +28,12 @@ class Delivery(models.Model):
     )
     sent_at = models.DateTimeField(null=True, blank=True, verbose_name="Dikirim pada")
     received_at = models.DateTimeField(null=True, blank=True, verbose_name="Diterima pada")
+    sla_started_at = models.DateTimeField(
+        null=True, blank=True, verbose_name="SLA dimulai"
+    )
+    sla_minutes = models.PositiveIntegerField(
+        default=SLA_MINUTES_DEFAULT, verbose_name="Batas SLA (menit)"
+    )
     notes = models.TextField(blank=True, verbose_name="Catatan")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Dibuat")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Diperbarui")
@@ -42,3 +53,49 @@ class Delivery(models.Model):
             DeliveryStatus.DIKIRIM.value: "text-bg-info",
             DeliveryStatus.DITERIMA.value: "text-bg-success",
         }.get(self.status, "text-bg-secondary")
+
+    @property
+    def sla_deadline(self):
+        """Batas waktu pengiriman; SLA dihitung sejak pengiriman disiapkan."""
+        if self.sla_started_at is None:
+            return None
+        return self.sla_started_at + timedelta(minutes=self.sla_minutes)
+
+    @property
+    def sla_deadline_iso(self):
+        return self.sla_deadline.isoformat() if self.sla_deadline else ""
+
+    @property
+    def sla_is_late(self):
+        """True jika paket diterima melewati batas atau waktu sudah habis."""
+        if self.sla_deadline is None:
+            return False
+        if (
+            self.status == DeliveryStatus.DITERIMA.value
+            and self.received_at is not None
+        ):
+            return self.received_at > self.sla_deadline
+        return timezone.now() > self.sla_deadline
+
+    @property
+    def sla_remaining_minutes(self):
+        """Sisa menit terhadap batas SLA; negatif berarti terlampaui."""
+        if self.sla_deadline is None:
+            return None
+        end = (
+            self.received_at
+            if self.status == DeliveryStatus.DITERIMA.value and self.received_at
+            else timezone.now()
+        )
+        return int((self.sla_deadline - end).total_seconds() // 60)
+
+    @property
+    def sla_status_label(self):
+        if self.sla_deadline is None:
+            return "Belum dimulai"
+        if (
+            self.status == DeliveryStatus.DITERIMA.value
+            and self.received_at is not None
+        ):
+            return "Terlampaui" if self.sla_is_late else "Tepat waktu"
+        return "Terlampaui" if self.sla_is_late else "Berjalan"

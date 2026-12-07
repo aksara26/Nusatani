@@ -22,6 +22,7 @@ class AssetForm(forms.ModelForm):
             "condition",
             "acquisition_date",
             "financing_scheme",
+            "estimated_cost",
             "ijarah_duration_months",
             "ijarah_monthly_payment",
             "notes",
@@ -38,12 +39,14 @@ class AssetForm(forms.ModelForm):
             "condition": "Kondisi",
             "acquisition_date": "Tanggal diperoleh",
             "financing_scheme": "Skema perolehan",
+            "estimated_cost": "Estimasi nilai aset (Rp)",
             "ijarah_duration_months": "Tenor ijarah (bulan)",
             "ijarah_monthly_payment": "Cicilan ijarah per bulan (Rp)",
             "notes": "Catatan",
         }
         help_texts = {
             "financing_scheme": "Pilih Starter kit untuk aset bawah usaha atau Ijarah untuk simulasi pembiayaan.",
+            "estimated_cost": "Dipakai sebagai nominal pengajuan pembiayaan (opsional).",
             "ijarah_duration_months": "Isi hanya jika skema perolehan Ijarah.",
             "ijarah_monthly_payment": "Isi hanya jika skema perolehan Ijarah.",
         }

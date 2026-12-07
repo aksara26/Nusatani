@@ -6,12 +6,36 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from accounts.roles import Role
 from accounts.views import role_required
+from bankku.models import FinancingApplication
 
 from .forms import AssetForm
-from .models import Asset
+from .models import Asset, FinancingScheme
+
+
+def _sync_financing_application(asset):
+    """Buat pengajuan otomatis untuk aset starter kit atau ijarah."""
+    if asset.financing_scheme not in {
+        FinancingScheme.STARTER_KIT.value,
+        FinancingScheme.IJARAH.value,
+    }:
+        return None
+    amount = asset.estimated_cost or asset.ijarah_total
+    application, _created = FinancingApplication.objects.get_or_create(
+        asset=asset,
+        defaults={
+            "farmer": asset.owner,
+            "requested_amount": amount or Decimal("0"),
+            "purpose": (
+                f"Pengajuan {asset.get_financing_scheme_display()} — {asset.name}"
+            ),
+        },
+    )
+    return application
 
 
 def _owned_asset(request, pk):
@@ -53,6 +77,7 @@ def asset_create(request):
             asset = form.save(commit=False)
             asset.owner = request.user
             asset.save()
+            _sync_financing_application(asset)
             messages.success(request, "Aset berhasil dicatat.")
             return redirect("assets:detail", pk=asset.pk)
     else:
@@ -66,7 +91,13 @@ def asset_create(request):
 
 @role_required(Role.FARMER.value)
 def asset_detail(request, pk):
-    return render(request, "assets/asset_detail.html", {"asset": _owned_asset(request, pk)})
+    asset = _owned_asset(request, pk)
+    application = asset.financing_applications.select_related("decided_by").first()
+    return render(
+        request,
+        "assets/asset_detail.html",
+        {"asset": asset, "financing_application": application},
+    )
 
 
 @role_required(Role.FARMER.value)
@@ -75,7 +106,8 @@ def asset_update(request, pk):
     if request.method == "POST":
         form = AssetForm(request.POST, instance=asset)
         if form.is_valid():
-            form.save()
+            asset = form.save()
+            _sync_financing_application(asset)
             messages.success(request, "Data aset berhasil diperbarui.")
             return redirect("assets:detail", pk=asset.pk)
     else:
@@ -85,6 +117,32 @@ def asset_update(request, pk):
         "assets/asset_form.html",
         {"form": form, "title": "Ubah aset", "asset": asset},
     )
+
+
+@role_required(Role.FARMER.value)
+@require_POST
+def ijarah_autodebit(request, pk):
+    """Simulasikan pemotongan angsuran ijarah dari hasil panen."""
+    asset = _owned_asset(request, pk)
+    if not asset.is_ijarah:
+        messages.error(request, "Autodebet hanya berlaku untuk aset dengan skema ijarah.")
+    elif asset.ijarah_is_complete:
+        messages.info(request, "Semua angsuran ijarah sudah lunas (simulasi).")
+    else:
+        asset.ijarah_installments_paid = (asset.ijarah_installments_paid or 0) + 1
+        asset.ijarah_last_autodebit_at = timezone.now()
+        asset.save(
+            update_fields=[
+                "ijarah_installments_paid",
+                "ijarah_last_autodebit_at",
+                "updated_at",
+            ]
+        )
+        messages.success(
+            request,
+            f"Autodebet simulasi angsuran ke-{asset.ijarah_installments_paid} tercatat.",
+        )
+    return redirect("assets:detail", pk=asset.pk)
 
 
 @role_required(Role.FARMER.value)

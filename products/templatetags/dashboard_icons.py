@@ -54,6 +54,9 @@ _CHIP_VARIAN = {
     "Potensial (simulasi)": "selesai",
     "Perlu pendampingan": "menunggu",
     "Belum memenuhi ambang simulasi": "dibatalkan",
+    # Pengajuan pembiayaan
+    "Diajukan": "menunggu",
+    "Disetujui": "selesai",
     # Ketersediaan produk
     "Tersedia": "selesai",
     "Akan tersedia": "qc",

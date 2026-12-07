@@ -86,6 +86,41 @@ class DeliveryFlowTests(TestCase):
         self.assertIsNotNone(delivery.received_at)
         self.assertEqual(Order.objects.get(pk=order.pk).status, OrderStatus.SELESAI.value)
 
+    def test_prepare_starts_120_minute_sla(self):
+        order = self.make_order()
+        self.client.login(username="petaniuji", password="password123")
+        self.client.post(
+            reverse("deliveries:prepare", args=[order.pk]),
+            {"courier_name": "Kurir SLA", "tracking_number": "TRACK-SLA", "notes": ""},
+        )
+        delivery = Delivery.objects.get(order=order)
+        self.assertIsNotNone(delivery.sla_started_at)
+        self.assertEqual(delivery.sla_minutes, 120)
+        self.assertEqual(
+            delivery.sla_deadline,
+            delivery.sla_started_at + timedelta(minutes=120),
+        )
+        self.assertIn(delivery.sla_status_label, {"Berjalan", "Terlampaui"})
+
+    def test_tracking_shows_sla_countdown(self):
+        delivery = self.make_delivery()
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.get(reverse("deliveries:track", args=[delivery.pk]))
+        self.assertContains(response, "SLA pengiriman")
+        self.assertContains(response, "120 menit")
+        self.assertContains(response, "data-sla-countdown")
+
+    def test_late_delivery_is_flagged(self):
+        delivery = self.make_delivery()
+        delivery.sla_started_at = timezone.now() - timedelta(hours=3)
+        delivery.save(update_fields=["sla_started_at"])
+        self.assertTrue(delivery.sla_is_late)
+        self.assertEqual(delivery.sla_status_label, "Terlampaui")
+
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.get(reverse("deliveries:detail", args=[delivery.pk]))
+        self.assertContains(response, "Terlampaui")
+
     def test_delivery_list_search_and_status_filter(self):
         order = self.make_order()
         self.client.login(username="petaniuji", password="password123")

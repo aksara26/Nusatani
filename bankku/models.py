@@ -192,3 +192,62 @@ class FinancingAssessment(models.Model):
         self.calculated_at = timezone.now()
         self.save()
         return self
+
+
+class FinancingApplicationStatus(models.TextChoices):
+    DIAJUKAN = "diajukan", "Diajukan"
+    DISETUJUI = "disetujui", "Disetujui"
+    DITOLAK = "ditolak", "Ditolak"
+
+
+class FinancingApplication(models.Model):
+    """Pengajuan pembiayaan ijarah yang diputuskan oleh mitra bank (simulasi)."""
+
+    farmer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="financing_applications",
+        verbose_name="Petani",
+    )
+    asset = models.ForeignKey(
+        "assets.Asset",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="financing_applications",
+        verbose_name="Aset yang diajukan",
+    )
+    requested_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal("0"),
+        validators=[MinValueValidator(Decimal("0"))],
+        verbose_name="Nominal pengajuan",
+    )
+    purpose = models.CharField(max_length=200, blank=True, verbose_name="Tujuan")
+    status = models.CharField(
+        max_length=16,
+        choices=FinancingApplicationStatus.choices,
+        default=FinancingApplicationStatus.DIAJUKAN.value,
+        verbose_name="Status pengajuan",
+    )
+    decision_note = models.TextField(blank=True, verbose_name="Catatan keputusan")
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="financing_decisions",
+        verbose_name="Diputuskan oleh",
+    )
+    decided_at = models.DateTimeField(null=True, blank=True, verbose_name="Diputuskan pada")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Diajukan pada")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Diperbarui")
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Pengajuan pembiayaan"
+        verbose_name_plural = "Pengajuan pembiayaan"
+
+    def __str__(self):
+        return f"{self.farmer.username} — {self.get_status_display()}"

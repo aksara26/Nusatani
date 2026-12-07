@@ -10,7 +10,12 @@ from django.utils.text import slugify
 
 from accounts.models import CustomUser
 from assets.models import Asset, AssetCategory, AssetCondition, FinancingScheme
-from bankku.models import FarmerPerformance, FinancingAssessment
+from bankku.models import (
+    FarmerPerformance,
+    FinancingApplication,
+    FinancingApplicationStatus,
+    FinancingAssessment,
+)
 from deliveries.models import Delivery, DeliveryStatus
 from mentorship.models import Mentorship, MentorshipActivity, MentorshipStatus
 from orders.models import (
@@ -69,14 +74,15 @@ class Command(BaseCommand):
         with transaction.atomic():
             products = self._seed_products(petani)
             self._seed_orders(petani, horeca, konsumen, products)
-            self._seed_assets(petani)
+            assets = self._seed_assets(petani)
+            self._seed_financing_application(petani, assets)
             self._seed_mentorship(petani, mentor)
             self._seed_performance(petani)
 
         self.stdout.write(
             self.style.SUCCESS(
                 "Data demo siap: 4 produk, 5 pesanan, QC, pengiriman, 4 aset, "
-                "2 pendampingan, dan indikator performa petani1."
+                "1 pengajuan pembiayaan, 2 pendampingan, dan indikator performa petani1."
             )
         )
 
@@ -172,22 +178,27 @@ class Command(BaseCommand):
         )
 
         if delivery_status:
-            sent_at = (
-                timezone.now() - timedelta(days=max(days_ago - 1, 0))
-                if delivery_status
-                in {DeliveryStatus.DIKIRIM.value, DeliveryStatus.DITERIMA.value}
-                else None
-            )
+            now = timezone.now()
+            if delivery_status == DeliveryStatus.DITERIMA.value:
+                sent_at = now - timedelta(hours=3)
+                received_at = now - timedelta(hours=1)
+                sla_started_at = sent_at
+            elif delivery_status == DeliveryStatus.DIKIRIM.value:
+                sent_at = now - timedelta(minutes=45)
+                received_at = None
+                sla_started_at = sent_at - timedelta(minutes=10)
+            else:
+                sent_at = None
+                received_at = None
+                sla_started_at = now - timedelta(minutes=35)
             Delivery.objects.create(
                 order=order,
                 status=delivery_status,
                 tracking_number=f"TRK-{number[-4:]}",
                 sent_at=sent_at,
-                received_at=(
-                    timezone.now() - timedelta(hours=6)
-                    if delivery_status == DeliveryStatus.DITERIMA.value
-                    else None
-                ),
+                received_at=received_at,
+                sla_started_at=sla_started_at,
+                sla_minutes=120,
                 notes="Pengiriman simulasi NusaTani.",
             )
 
@@ -247,7 +258,7 @@ class Command(BaseCommand):
             OrderType.PREORDER.value,
             [(brokoli, 6, QcResult.MENUNGGU.value)],
             PaymentStatus.DP_TERCATAT.value,
-            50000,
+            66000,
             days_ago=5,
             needed_by=today + timedelta(days=4),
             notes="Pre-order untuk menu akhir pekan.",
@@ -291,13 +302,14 @@ class Command(BaseCommand):
 
     def _seed_assets(self, petani):
         specs = [
-            ("Rak budidaya 3 tingkat", AssetCategory.RAK.value, 3, "unit", AssetCondition.BAIK.value, FinancingScheme.MILIK_SENDIRI.value),
-            ("Tray tanam 40x30", AssetCategory.TRAY.value, 24, "tray", AssetCondition.BAIK.value, FinancingScheme.MILIK_SENDIRI.value),
-            ("Lampu LED grow light", AssetCategory.LAMPU.value, 4, "unit", AssetCondition.CUKUP.value, FinancingScheme.IJARAH.value),
-            ("Gunting panen", AssetCategory.PANEN.value, 2, "unit", AssetCondition.BAIK.value, FinancingScheme.MILIK_SENDIRI.value),
+            ("Rak budidaya 3 tingkat", AssetCategory.RAK.value, 3, "unit", AssetCondition.BAIK.value, FinancingScheme.MILIK_SENDIRI.value, None),
+            ("Tray tanam 40x30", AssetCategory.TRAY.value, 24, "tray", AssetCondition.BAIK.value, FinancingScheme.STARTER_KIT.value, 750000),
+            ("Lampu LED grow light", AssetCategory.LAMPU.value, 4, "unit", AssetCondition.CUKUP.value, FinancingScheme.IJARAH.value, 510000),
+            ("Gunting panen", AssetCategory.PANEN.value, 2, "unit", AssetCondition.BAIK.value, FinancingScheme.MILIK_SENDIRI.value, None),
         ]
-        for name, category, quantity, unit, condition, scheme in specs:
-            Asset.objects.update_or_create(
+        assets = {}
+        for name, category, quantity, unit, condition, scheme, estimated_cost in specs:
+            asset, _ = Asset.objects.update_or_create(
                 owner=petani,
                 name=name,
                 defaults={
@@ -306,10 +318,28 @@ class Command(BaseCommand):
                     "unit": unit,
                     "condition": condition,
                     "financing_scheme": scheme,
+                    "estimated_cost": estimated_cost,
                     "ijarah_duration_months": 6 if scheme == FinancingScheme.IJARAH.value else None,
                     "ijarah_monthly_payment": 85000 if scheme == FinancingScheme.IJARAH.value else None,
                 },
             )
+            assets[name] = asset
+        return assets
+
+    def _seed_financing_application(self, petani, assets):
+        starter = assets["Tray tanam 40x30"]
+        FinancingApplication.objects.update_or_create(
+            asset=starter,
+            defaults={
+                "farmer": petani,
+                "requested_amount": starter.estimated_cost or 0,
+                "purpose": "Pengajuan starter kit indoor farming (simulasi).",
+                "status": FinancingApplicationStatus.DIAJUKAN.value,
+                "decision_note": "",
+                "decided_by": None,
+                "decided_at": None,
+            },
+        )
 
     def _seed_mentorship(self, petani, mentor):
         active, _ = Mentorship.objects.update_or_create(

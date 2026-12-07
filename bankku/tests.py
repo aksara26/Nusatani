@@ -22,7 +22,12 @@ from orders.models import (
 from products.models import Inventory, Product, Variety
 from quality_control.models import QcStatus, QualityInspection
 
-from .models import EligibilityBand, FarmerPerformance, FinancingAssessment
+from .models import (
+    EligibilityBand,
+    FarmerPerformance,
+    FinancingApplication,
+    FinancingAssessment,
+)
 
 User = get_user_model()
 
@@ -156,6 +161,60 @@ class BankkuTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Performaku")
         self.assertContains(response, "Indikator simulasi")
+
+    def make_application(self):
+        asset = Asset.objects.create(
+            name="Starter kit uji",
+            owner=self.farmer,
+            financing_scheme="starter_kit",
+            estimated_cost=Decimal("750000"),
+        )
+        return FinancingApplication.objects.create(
+            farmer=self.farmer,
+            asset=asset,
+            requested_amount=Decimal("750000"),
+            purpose="Pengajuan starter kit uji.",
+        )
+
+    def test_bank_can_approve_financing_application(self):
+        application = self.make_application()
+        self.client.login(username="bankuji", password="password123")
+
+        dashboard = self.client.get(reverse("bankku:dashboard"))
+        self.assertContains(dashboard, "Pengajuan pembiayaan ijarah")
+        self.assertContains(dashboard, "Starter kit uji")
+
+        response = self.client.post(
+            reverse("bankku:decide_application", args=[application.pk]),
+            {"action": "setujui", "decision_note": "Rekam jejak memadai."},
+        )
+        self.assertEqual(response.status_code, 302)
+        application.refresh_from_db()
+        self.assertEqual(application.status, "disetujui")
+        self.assertEqual(application.decided_by, self.bank)
+        self.assertIsNotNone(application.decided_at)
+        self.assertEqual(application.decision_note, "Rekam jejak memadai.")
+
+    def test_bank_can_reject_financing_application(self):
+        application = self.make_application()
+        self.client.login(username="bankuji", password="password123")
+        self.client.post(
+            reverse("bankku:decide_application", args=[application.pk]),
+            {"action": "tolak", "decision_note": "Data belum lengkap."},
+        )
+        application.refresh_from_db()
+        self.assertEqual(application.status, "ditolak")
+
+    def test_farmer_cannot_decide_financing_application(self):
+        application = self.make_application()
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.post(
+            reverse("bankku:decide_application", args=[application.pk]),
+            {"action": "setujui"},
+        )
+        self.assertEqual(response.status_code, 403)
+        application.refresh_from_db()
+        self.assertEqual(application.status, "diajukan")
 
     def test_scenario_11_completed_order_appears_in_history(self):
         order = self.make_order()

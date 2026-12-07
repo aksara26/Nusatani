@@ -5,7 +5,11 @@ from django.db import transaction
 
 from accounts.models import CustomUser
 from assets.models import Asset
-from bankku.models import FarmerPerformance, FinancingAssessment
+from bankku.models import (
+    FarmerPerformance,
+    FinancingApplication,
+    FinancingAssessment,
+)
 from deliveries.models import Delivery
 from mentorship.models import Mentorship, MentorshipActivity
 from orders.models import Order
@@ -41,11 +45,13 @@ class Command(BaseCommand):
             mentorship_count = Mentorship.objects.count()
             performance_count = FarmerPerformance.objects.count()
             assessment_count = FinancingAssessment.objects.count()
+            application_count = FinancingApplication.objects.count()
             product_count = Product.objects.count()
 
             Delivery.objects.all().delete()
             QualityInspection.objects.all().delete()
             Order.objects.all().delete()
+            FinancingApplication.objects.all().delete()
             Asset.objects.all().delete()
             MentorshipActivity.objects.all().delete()
             Mentorship.objects.all().delete()
@@ -60,7 +66,7 @@ class Command(BaseCommand):
                 f"{order_count} pesanan, {asset_count} aset, "
                 f"{activity_count} kegiatan mentor, {mentorship_count} pendampingan, "
                 f"{assessment_count} penilaian, {performance_count} performa, "
-                f"{product_count} produk."
+                f"{application_count} pengajuan pembiayaan, {product_count} produk."
             )
         )
         self.stdout.write(

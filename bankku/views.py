@@ -2,14 +2,22 @@
 
 from decimal import Decimal
 
+from django.contrib import messages
 from django.contrib.auth import get_user_model
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from accounts.roles import Role
 from accounts.views import role_required
 from orders.models import Order
 
-from .models import FarmerPerformance, FinancingAssessment
+from .models import (
+    FarmerPerformance,
+    FinancingApplication,
+    FinancingApplicationStatus,
+    FinancingAssessment,
+)
 
 User = get_user_model()
 
@@ -50,6 +58,11 @@ def dashboard(request):
             .prefetch_related("items")
         )
 
+    applications = (
+        FinancingApplication.objects.select_related("farmer", "asset", "decided_by")
+        .order_by("status", "-created_at")
+    )
+
     return render(
         request,
         "bankku/dashboard.html",
@@ -58,6 +71,10 @@ def dashboard(request):
             "selected_row": selected_row,
             "orders": orders,
             "farmers": farmers,
+            "applications": applications,
+            "pending_application_count": applications.filter(
+                status=FinancingApplicationStatus.DIAJUKAN.value
+            ).count(),
             "farmer_count": len(rows),
             "total_orders": sum(row["performance"].total_orders for row in rows),
             "total_value": sum(
@@ -65,6 +82,36 @@ def dashboard(request):
             ),
         },
     )
+
+
+@role_required(Role.BANK.value)
+@require_POST
+def decide_application(request, pk):
+    """Setujui atau tolak pengajuan pembiayaan ijarah (simulasi)."""
+    application = get_object_or_404(FinancingApplication, pk=pk)
+    action = request.POST.get("action")
+
+    if action not in {"setujui", "tolak"}:
+        messages.error(request, "Keputusan pengajuan tidak dikenal.")
+        return redirect("bankku:dashboard")
+
+    if application.status != FinancingApplicationStatus.DIAJUKAN.value:
+        messages.info(request, "Pengajuan ini sudah diputuskan sebelumnya.")
+        return redirect("bankku:dashboard")
+
+    application.status = (
+        FinancingApplicationStatus.DISETUJUI.value
+        if action == "setujui"
+        else FinancingApplicationStatus.DITOLAK.value
+    )
+    application.decision_note = request.POST.get("decision_note", "").strip()
+    application.decided_by = request.user
+    application.decided_at = timezone.now()
+    application.save(
+        update_fields=["status", "decision_note", "decided_by", "decided_at", "updated_at"]
+    )
+    messages.success(request, f"Pengajuan {application.farmer.username} telah diputuskan.")
+    return redirect("bankku:dashboard")
 
 
 @role_required(Role.FARMER.value)

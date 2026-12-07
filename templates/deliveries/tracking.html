@@ -49,6 +49,36 @@
           <span aria-hidden="true">·</span>
           <span>Pengiriman simulasi</span>
         </div>
+
+        <hr>
+
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div>
+            <div class="small text-uppercase fw-semibold" style="letter-spacing:0.08em;color:var(--muted);">SLA pengiriman (simulasi)</div>
+            <div class="small">
+              Batas {{ delivery.sla_minutes }} menit
+              {% if delivery.sla_deadline %}· deadline {{ delivery.sla_deadline|date:"d M Y H:i" }}{% endif %}
+            </div>
+          </div>
+          <div class="text-lg-end">
+            <span class="chip {% if delivery.sla_is_late %}chip--dibatalkan{% elif delivery.sla_started_at %}chip--dikirim{% else %}chip--netral{% endif %}">
+              {{ delivery.sla_status_label }}
+            </span>
+            {% if delivery.sla_started_at %}
+            <div class="small text-muted mt-1">
+              Sisa:
+              <strong data-sla-countdown data-deadline="{{ delivery.sla_deadline_iso }}"
+                      {% if delivery.status == 'diterima' %}data-sla-frozen="1"{% endif %}>
+                {% if delivery.sla_remaining_minutes < 0 %}
+                Terlampaui {{ delivery.sla_remaining_minutes|stringformat:"d"|slice:"1:" }} menit
+                {% else %}
+                {{ delivery.sla_remaining_minutes }} menit
+                {% endif %}
+              </strong>
+            </div>
+            {% endif %}
+          </div>
+        </div>
       </div>
     </div>
 
@@ -122,4 +152,27 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  "use strict";
+  const target = document.querySelector("[data-sla-countdown]");
+  if (!target || target.dataset.slaFrozen) return;
+
+  const deadline = new Date(target.dataset.deadline);
+  if (Number.isNaN(deadline.getTime())) return;
+
+  function render() {
+    const remaining = Math.round((deadline - Date.now()) / 60000);
+    target.textContent = remaining < 0
+      ? "Terlampaui " + Math.abs(remaining) + " menit"
+      : remaining + " menit";
+  }
+
+  render();
+  window.setInterval(render, 30000);
+})();
+</script>
 {% endblock %}

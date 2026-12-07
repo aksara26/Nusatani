@@ -38,6 +38,67 @@
   </div>
 </div>
 
+<!-- Pengajuan Pembiayaan Ijarah -->
+<div class="card mb-4">
+  <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <h2 class="h6 mb-0">Pengajuan pembiayaan ijarah (simulasi)</h2>
+    <span class="chip chip--menunggu">{{ pending_application_count }} menunggu</span>
+  </div>
+  <div class="card-body p-0">
+    {% if applications %}
+    <div class="table-responsive">
+      <table class="table table-stack align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col" data-label="Petani">Petani</th>
+            <th scope="col" data-label="Aset">Aset</th>
+            <th scope="col" data-label="Nominal">Nominal</th>
+            <th scope="col" data-label="Status">Status</th>
+            <th scope="col" data-label="Keputusan">Keputusan bank</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for application in applications %}
+          <tr>
+            <td data-label="Petani" class="fw-semibold">{{ application.farmer.username }}</td>
+            <td data-label="Aset">{{ application.asset.name|default:"—" }}</td>
+            <td data-label="Nominal">{{ application.requested_amount|rupiah }}</td>
+            <td data-label="Status">{{ application.get_status_display|nt_chip|safe }}</td>
+            <td data-label="Keputusan">
+              {% if application.status == 'diajukan' %}
+              <form method="post" action="{% url 'bankku:decide_application' application.pk %}" class="d-flex flex-wrap gap-2">
+                {% csrf_token %}
+                <input type="text" name="decision_note" class="form-control form-control-sm"
+                       style="max-width: 220px;" placeholder="Catatan (opsional)"
+                       aria-label="Catatan keputusan">
+                <button type="submit" name="action" value="setujui" class="btn btn-sm btn-success">Setujui</button>
+                <button type="submit" name="action" value="tolak" class="btn btn-sm btn-outline-danger">Tolak</button>
+              </form>
+              {% else %}
+              <div class="small">
+                {{ application.get_status_display }}
+                {% if application.decided_by %}· {{ application.decided_by.username }}{% endif %}
+              </div>
+              {% if application.decision_note %}
+              <div class="small text-muted">{{ application.decision_note }}</div>
+              {% endif %}
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon"><svg class="icon" width="36" height="36"><use href="#icon-landmark"/></svg></div>
+      <h3>Belum ada pengajuan</h3>
+      <p>Pengajuan dari Asetku akan tampil di sini.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
 {% if rows %}
 <!-- Ringkasan Petani Table -->
 <div class="card mb-4">

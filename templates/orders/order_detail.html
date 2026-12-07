@@ -148,6 +148,12 @@
           Status pesanan mengikuti tahap produksi. Status kirim mengikuti perjalanan paket
           pada kurir simulasi. Keduanya berjalan beriringan, bukan status yang sama.
         </p>
+        {% if order.delivery.sla_started_at %}
+        <p class="small mb-2">
+          <strong>SLA {{ order.delivery.sla_minutes }} menit (simulasi):</strong>
+          {{ order.delivery.sla_status_label }} · batas {{ order.delivery.sla_deadline|date:"d M Y H:i" }}
+        </p>
+        {% endif %}
         <div class="d-flex flex-wrap gap-2">
           <a class="btn btn-sm btn-outline-primary" href="{% url 'deliveries:detail' order.delivery.pk %}">Lihat pengiriman</a>
           <a class="btn btn-sm btn-outline-secondary" href="{% url 'deliveries:track' order.delivery.pk %}">Lacak paket</a>
@@ -233,6 +239,16 @@
       </div>
       <div class="card-body">
         <p class="mb-2">{{ order.payment.get_status_display|nt_chip|safe }}</p>
+        {% if order.is_preorder %}
+        <dl class="row small mb-3">
+          <dt class="col-7 text-muted">Total pesanan</dt>
+          <dd class="col-5 text-end">{{ order.total|rupiah }}</dd>
+          <dt class="col-7 text-muted">DP 50% (simulasi)</dt>
+          <dd class="col-5 text-end fw-semibold">{{ order.dp_amount|rupiah }}</dd>
+          <dt class="col-7 text-muted">Sisa setelah DP</dt>
+          <dd class="col-5 text-end">{{ order.remaining_after_dp|rupiah }}</dd>
+        </dl>
+        {% endif %}
         <p class="small mb-1"><strong>Jumlah tercatat:</strong> {{ order.payment.paid_amount|rupiah }}</p>
         {% if order.payment.note %}<p class="small text-muted">{{ order.payment.note }}</p>{% endif %}
         {% if is_farmer %}
@@ -240,16 +256,32 @@
         {% endif %}
         {% if can_buyer_mark_paid %}
         <form method="post" action="{% url 'orders:mark_payment' order.pk %}" class="mt-2"
-              data-confirm="Tandai pembayaran simulasi untuk pesanan {{ order.order_number }}? Petani akan mengonfirmasi catatan ini."
-              data-confirm-title="Tandai sudah bayar (simulasi)"
+              data-confirm="{% if order.is_preorder %}Tandai DP 50% (simulasi) sebesar {{ order.dp_amount|rupiah }} untuk pesanan {{ order.order_number }}?{% else %}Tandai pembayaran simulasi untuk pesanan {{ order.order_number }}?{% endif %} Petani akan mengonfirmasi catatan ini."
+              data-confirm-title="{% if order.is_preorder %}Tandai DP 50% (simulasi){% else %}Tandai sudah bayar (simulasi){% endif %}"
               data-confirm-ok="Ya, tandai">
           {% csrf_token %}
-          <button type="submit" class="btn btn-sm btn-primary">Tandai sudah bayar (simulasi)</button>
+          <button type="submit" class="btn btn-sm btn-primary">
+            {% if order.is_preorder %}Tandai DP 50% dibayar (simulasi){% else %}Tandai sudah bayar (simulasi){% endif %}
+          </button>
+        </form>
+        {% endif %}
+        {% if can_confirm_dp %}
+        <form method="post" action="{% url 'orders:confirm_dp' order.pk %}" class="mt-2"
+              data-confirm="Konfirmasi DP 50% sebesar {{ order.dp_amount|rupiah }} untuk pesanan {{ order.order_number }}?"
+              data-confirm-title="Konfirmasi DP 50%"
+              data-confirm-ok="Ya, konfirmasi DP">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-success">Konfirmasi DP 50%</button>
         </form>
         {% endif %}
         <p class="small text-muted mt-3 mb-2">
+          {% if order.is_preorder %}
+          Pre-order HOREKA memakai DP 50% sebagai jaminan modal kerja petani. Sisa
+          pembayaran diselesaikan setelah produk siap.
+          {% else %}
           Catatan pembayaran diisi manual oleh petani. Status pembayaran tidak memblokir
           proses pesanan.
+          {% endif %}
         </p>
         <div class="alert alert-info small mb-0">
           Pembayaran hanya simulasi. Aplikasi tidak menyimpan atau menahan uang pengguna.

@@ -15,7 +15,7 @@ from accounts.views import role_required
 from orders.models import Order, OrderStatus
 
 from .forms import DeliveryForm
-from .models import Delivery, DeliveryStatus
+from .models import Delivery, DeliveryStatus, SLA_MINUTES_DEFAULT
 
 
 def _owned_order(request, pk):
@@ -40,6 +40,8 @@ def prepare(request, pk):
                 order.transition_to(OrderStatus.SIAP_DIKIRIM.value)
                 delivery = form.save(commit=False)
                 delivery.order = order
+                delivery.sla_started_at = timezone.now()
+                delivery.sla_minutes = SLA_MINUTES_DEFAULT
                 delivery.save()
             messages.success(request, "Pengiriman disiapkan. Pesanan siap diserahkan ke kurir.")
             return redirect("deliveries:detail", pk=delivery.pk)

@@ -10,6 +10,9 @@ from django.utils import timezone
 
 from products.models import Product
 
+# Pre-order HOREKA memakai DP 50%; pembelian surplus tetap dibayar penuh.
+DP_PERCENTAGE = Decimal("0.50")
+
 
 class OrderStatus(models.TextChoices):
     MENUNGGU_KONFIRMASI = "menunggu_konfirmasi", "Menunggu Konfirmasi"
@@ -123,6 +126,29 @@ class Order(models.Model):
     @property
     def total_quantity(self):
         return sum(item.quantity for item in self.items.all())
+
+    @property
+    def is_preorder(self):
+        return self.order_type == OrderType.PREORDER.value
+
+    @property
+    def dp_amount(self):
+        """Uang muka 50% khusus pre-order; nol untuk surplus."""
+        if not self.is_preorder:
+            return Decimal("0")
+        return (self.total * DP_PERCENTAGE).quantize(Decimal("0.01"))
+
+    @property
+    def payment_amount(self):
+        """Nominal yang ditandai pembeli: DP untuk pre-order, penuh untuk surplus."""
+        return self.dp_amount if self.is_preorder else self.total
+
+    @property
+    def remaining_after_dp(self):
+        """Sisa tagihan setelah DP; nol untuk pesanan non-pre-order."""
+        if not self.is_preorder:
+            return Decimal("0")
+        return (self.total - self.dp_amount).quantize(Decimal("0.01"))
 
     @property
     def qc_ready(self):

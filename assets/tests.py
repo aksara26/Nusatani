@@ -32,6 +32,7 @@ class AssetTests(TestCase):
             "condition": "baik",
             "acquisition_date": "2026-01-10",
             "financing_scheme": FinancingScheme.MILIK_SENDIRI.value,
+            "estimated_cost": "500000",
             "ijarah_duration_months": "",
             "ijarah_monthly_payment": "",
             "notes": "Rak utama.",
@@ -55,6 +56,13 @@ class AssetTests(TestCase):
         self.assertEqual(asset.owner, self.farmer)
         self.assertTrue(asset.is_starter_kit)
         self.assertIsNone(asset.ijarah_total)
+        application = asset.financing_applications.get()
+        self.assertEqual(application.status, "diajukan")
+        self.assertEqual(application.requested_amount, Decimal("500000"))
+        self.assertContains(
+            self.client.get(reverse("assets:detail", args=[asset.pk])),
+            "Pengajuan pembiayaan",
+        )
 
     def test_ijarah_requires_duration_and_monthly_payment(self):
         self.client.login(username="petaniuji", password="password123")
@@ -85,6 +93,42 @@ class AssetTests(TestCase):
 
         listing = self.client.get(reverse("assets:list"))
         self.assertContains(listing, "Rp 1.800.000")
+
+    def test_ijarah_schedule_and_autodebit_simulation(self):
+        self.client.login(username="petaniuji", password="password123")
+        self.client.post(
+            reverse("assets:create"),
+            self.asset_payload(
+                name="Lampu autodebet",
+                financing_scheme=FinancingScheme.IJARAH.value,
+                ijarah_duration_months="3",
+                ijarah_monthly_payment="100000",
+            ),
+        )
+        asset = Asset.objects.get(name="Lampu autodebet")
+        self.assertEqual(len(asset.ijarah_installments), 3)
+        self.assertEqual(asset.ijarah_progress_percent, 0)
+        self.assertFalse(asset.ijarah_is_complete)
+
+        response = self.client.post(reverse("assets:ijarah_autodebit", args=[asset.pk]))
+        self.assertEqual(response.status_code, 302)
+        asset.refresh_from_db()
+        self.assertEqual(asset.ijarah_installments_paid, 1)
+        self.assertIsNotNone(asset.ijarah_last_autodebit_at)
+        self.assertEqual(asset.ijarah_progress_percent, 33)
+
+        detail = self.client.get(reverse("assets:detail", args=[asset.pk]))
+        self.assertContains(detail, "Jadwal angsuran ijarah")
+        self.assertContains(detail, "Simulasikan autodebet bulan ini")
+        self.assertContains(detail, "Ke-3")
+
+    def test_autodebit_rejected_for_non_ijarah_asset(self):
+        asset = Asset.objects.create(name="Rak biasa", owner=self.farmer)
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.post(reverse("assets:ijarah_autodebit", args=[asset.pk]))
+        self.assertEqual(response.status_code, 302)
+        asset.refresh_from_db()
+        self.assertEqual(asset.ijarah_installments_paid, 0)
 
     def test_non_ijarah_asset_discards_ijarah_fields(self):
         self.client.login(username="petaniuji", password="password123")

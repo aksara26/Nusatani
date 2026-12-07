@@ -39,6 +39,8 @@
           <dd class="col-7 col-md-8">{{ asset.acquisition_date|default:"—" }}</dd>
           <dt class="col-5 col-md-4 text-muted">Skema perolehan</dt>
           <dd class="col-7 col-md-8">{{ asset.get_financing_scheme_display }}</dd>
+          <dt class="col-5 col-md-4 text-muted">Estimasi nilai</dt>
+          <dd class="col-7 col-md-8">{% if asset.estimated_cost %}{{ asset.estimated_cost|rupiah }}{% else %}—{% endif %}</dd>
           <dt class="col-5 col-md-4 text-muted">Dicatat oleh</dt>
           <dd class="col-7 col-md-8">{{ asset.owner.username }}</dd>
         </dl>
@@ -52,23 +54,93 @@
 
     {% if asset.is_ijarah %}
     <div class="card mb-4">
-      <div class="card-header">
-        <h2 class="h6 fw-bold mb-0">Simulasi ijarah</h2>
+      <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h2 class="h6 fw-bold mb-0">Jadwal angsuran ijarah (simulasi)</h2>
+        {% if asset.ijarah_is_complete %}
+        <span class="chip chip--selesai">Lunas</span>
+        {% else %}
+        <span class="chip chip--menunggu">{{ asset.ijarah_progress_percent }}%</span>
+        {% endif %}
       </div>
       <div class="card-body">
-        <dl class="row mb-0 small">
+        <dl class="row mb-3 small">
           <dt class="col-5 col-md-4 text-muted">Tenor</dt>
           <dd class="col-7 col-md-8">{{ asset.ijarah_duration_months }} bulan</dd>
-          <dt class="col-5 col-md-4 text-muted">Cicilan per bulan</dt>
+          <dt class="col-5 col-md-4 text-muted">Cicilan per bulan (ujrah)</dt>
           <dd class="col-7 col-md-8">{{ asset.ijarah_monthly_payment|rupiah }}</dd>
           <dt class="col-5 col-md-4 text-muted">Total simulasi</dt>
           <dd class="col-7 col-md-8 fw-semibold">{{ asset.ijarah_total|rupiah }}</dd>
+          <dt class="col-5 col-md-4 text-muted">Autodebet terakhir</dt>
+          <dd class="col-7 col-md-8">
+            {% if asset.ijarah_last_autodebit_at %}{{ asset.ijarah_last_autodebit_at|date:"d M Y H:i" }}{% else %}Belum ada{% endif %}
+          </dd>
         </dl>
-        <div class="alert alert-warning small mt-3 mb-0">Data ini hanya simulasi dan bukan tagihan atau keputusan pembiayaan.</div>
+        <div class="progress mb-3" role="progressbar" aria-label="Progres angsuran ijarah"
+             aria-valuenow="{{ asset.ijarah_progress_percent }}" aria-valuemin="0" aria-valuemax="100"
+             style="height: 8px;">
+          <div class="progress-bar" style="width: {{ asset.ijarah_progress_percent }}%;"></div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-stack table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col" data-label="Angsuran">Angsuran</th>
+                <th scope="col" data-label="Jatuh tempo">Jatuh tempo</th>
+                <th scope="col" data-label="Ujrah">Ujrah</th>
+                <th scope="col" data-label="Status">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for installment in asset.ijarah_installments %}
+              <tr>
+                <td data-label="Angsuran">Ke-{{ installment.number }}</td>
+                <td data-label="Jatuh tempo">{{ installment.due_date|date:"d M Y" }}</td>
+                <td data-label="Ujrah">{{ installment.amount|rupiah }}</td>
+                <td data-label="Status">
+                  {% if installment.paid %}Lunas{% else %}Belum{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="alert alert-warning small mt-3 mb-0">
+          Jadwal dan autodebet ini simulasi. Angsuran dipotong dari hasil panen, bukan tagihan nyata.
+        </div>
       </div>
     </div>
     {% elif asset.is_starter_kit %}
     <div class="alert alert-info small mb-0">Aset ini tercatat sebagai bagian dari starter kit usaha.</div>
+    {% endif %}
+
+    {% if financing_application %}
+    <div class="card mb-4">
+      <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h2 class="h6 fw-bold mb-0">Pengajuan pembiayaan (simulasi)</h2>
+        {{ financing_application.get_status_display|nt_chip|safe }}
+      </div>
+      <div class="card-body">
+        <dl class="row mb-0 small">
+          <dt class="col-5 col-md-4 text-muted">Nominal diajukan</dt>
+          <dd class="col-7 col-md-8">{{ financing_application.requested_amount|rupiah }}</dd>
+          <dt class="col-5 col-md-4 text-muted">Tujuan</dt>
+          <dd class="col-7 col-md-8">{{ financing_application.purpose|default:"—" }}</dd>
+          <dt class="col-5 col-md-4 text-muted">Diajukan</dt>
+          <dd class="col-7 col-md-8">{{ financing_application.created_at|date:"d M Y H:i" }}</dd>
+          {% if financing_application.decided_at %}
+          <dt class="col-5 col-md-4 text-muted">Keputusan bank</dt>
+          <dd class="col-7 col-md-8">
+            {{ financing_application.get_status_display }}
+            oleh {{ financing_application.decided_by.username|default:"bank" }}
+            pada {{ financing_application.decided_at|date:"d M Y H:i" }}
+          </dd>
+          {% endif %}
+        </dl>
+        {% if financing_application.decision_note %}
+        <p class="small text-muted mt-2 mb-0">Catatan: {{ financing_application.decision_note }}</p>
+        {% endif %}
+      </div>
+    </div>
     {% endif %}
   </div>
 
@@ -79,6 +151,17 @@
       </div>
       <div class="card-body">
         <div class="d-grid gap-2">
+          {% if asset.is_ijarah and not asset.ijarah_is_complete %}
+          <form method="post" action="{% url 'assets:ijarah_autodebit' asset.pk %}"
+                data-confirm="Simulasikan autodebet angsuran ijarah bulan ini dari hasil panen?"
+                data-confirm-title="Autodebet ijarah (simulasi)"
+                data-confirm-ok="Ya, simulasikan">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary w-100">
+              Simulasikan autodebet bulan ini
+            </button>
+          </form>
+          {% endif %}
           <a class="btn btn-outline-primary" href="{% url 'assets:update' asset.pk %}">Ubah data</a>
           <form method="post" action="{% url 'assets:delete' asset.pk %}"
                 data-confirm="Hapus aset ini dari catatan? Tindakan ini tidak dapat dibatalkan."

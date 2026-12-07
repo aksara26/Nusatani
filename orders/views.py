@@ -297,6 +297,13 @@ def order_detail(request, pk):
                 and order.payment.status == PaymentStatus.BELUM_DIBAYAR.value
                 and order.status != OrderStatus.DIBATALKAN.value
             ),
+            "can_confirm_dp": (
+                is_farmer
+                and order.is_preorder
+                and getattr(order, "payment", None) is not None
+                and order.payment.status == PaymentStatus.MENUNGGU_KONFIRMASI.value
+                and order.status != OrderStatus.DIBATALKAN.value
+            ),
             "can_submit_qc": is_farmer and order.status == OrderStatus.DALAM_PRODUKSI.value,
             "can_prepare_delivery": (
                 is_farmer
@@ -437,14 +444,45 @@ def mark_payment(request, pk):
         messages.info(request, "Status pembayaran sudah tercatat sebelumnya.")
     else:
         payment.status = PaymentStatus.MENUNGGU_KONFIRMASI.value
-        payment.paid_amount = order.total
-        payment.note = (
-            "Pembeli menandai sudah membayar (simulasi). "
-            "Menunggu konfirmasi petani."
-        )
+        payment.paid_amount = order.payment_amount
+        if order.is_preorder:
+            payment.note = (
+                "Pembeli menandai DP 50% (simulasi). "
+                "Menunggu konfirmasi petani sebelum produksi."
+            )
+        else:
+            payment.note = (
+                "Pembeli menandai pembayaran penuh (simulasi). "
+                "Menunggu konfirmasi petani."
+            )
         payment.save(update_fields=["status", "paid_amount", "note", "updated_at"])
         messages.success(
             request,
             "Pembayaran simulasi ditandai. Petani akan memeriksa catatan ini.",
         )
+    return redirect("orders:detail", pk=order.pk)
+
+
+@role_required(Role.FARMER.value)
+@require_POST
+def confirm_dp(request, pk):
+    """Petani mengonfirmasi DP 50% yang sudah ditandai pembeli."""
+    order = _get_farmer_order(request, pk)
+    payment, _created = PaymentRecord.objects.get_or_create(order=order)
+
+    if not order.is_preorder:
+        messages.error(request, "Konfirmasi DP hanya berlaku untuk pesanan pre-order.")
+    elif order.status == OrderStatus.DIBATALKAN.value:
+        messages.error(request, "Pesanan sudah dibatalkan.")
+    elif payment.status != PaymentStatus.MENUNGGU_KONFIRMASI.value:
+        messages.info(request, "Tidak ada DP yang menunggu konfirmasi.")
+    else:
+        payment.status = PaymentStatus.DP_TERCATAT.value
+        payment.paid_amount = order.dp_amount
+        payment.note = (
+            "DP 50% dikonfirmasi petani (simulasi). "
+            "Sisa pembayaran diselesaikan setelah produk siap."
+        )
+        payment.save(update_fields=["status", "paid_amount", "note", "updated_at"])
+        messages.success(request, "DP 50% berhasil dikonfirmasi (simulasi).")
     return redirect("orders:detail", pk=order.pk)

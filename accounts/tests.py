@@ -12,7 +12,11 @@ from django.urls import reverse
 from django.utils import timezone
 
 from assets.models import Asset
-from bankku.models import FarmerPerformance, FinancingAssessment
+from bankku.models import (
+    FarmerPerformance,
+    FinancingApplication,
+    FinancingAssessment,
+)
 from mentorship.models import Mentorship, MentorshipActivity
 from orders.models import Order, OrderItem, PaymentRecord
 from products.models import Product, Variety
@@ -103,6 +107,12 @@ class DemoLoginTests(TestCase):
             FinancingAssessment.objects.filter(
                 performance__farmer__username="petani1"
             ).exists()
+        )
+        self.assertEqual(
+            FinancingApplication.objects.filter(
+                farmer__username="petani1", status="diajukan"
+            ).count(),
+            1,
         )
 
     def test_guide_links_to_real_registration_not_demo_credentials(self):
@@ -243,6 +253,33 @@ class PurgeDemoDataTests(TestCase):
         self.assertFalse(Product.objects.exists())
         self.assertTrue(User.objects.filter(username="petaniuji").exists())
         self.assertTrue(Variety.objects.exists())
+
+
+class ResetDemoCommandTests(TestCase):
+    def test_reset_requires_confirmation(self):
+        with self.assertRaises(CommandError):
+            call_command("reset_demo")
+
+    def test_reset_recreates_consistent_demo_data(self):
+        call_command("reset_demo", "--yes", verbosity=0)
+
+        self.assertEqual(
+            Order.objects.filter(order_number__startswith="NT-DEMO").count(), 5
+        )
+        self.assertEqual(Asset.objects.filter(owner__username="petani1").count(), 4)
+        self.assertEqual(
+            FinancingApplication.objects.filter(
+                farmer__username="petani1", status="diajukan"
+            ).count(),
+            1,
+        )
+        dp_order = Order.objects.get(order_number="NT-DEMO-0003")
+        self.assertEqual(dp_order.payment.paid_amount, Decimal("66000"))
+        self.assertEqual(dp_order.dp_amount, Decimal("66000"))
+
+        delivery = Order.objects.get(order_number="NT-DEMO-0005").delivery
+        self.assertIsNotNone(delivery.sla_started_at)
+        self.assertEqual(delivery.sla_minutes, 120)
 
 
 class GuideAndProfileTests(TestCase):

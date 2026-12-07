@@ -288,16 +288,62 @@ class OrderFlowTests(TestCase):
             OrderStatus.MENUNGGU_KONFIRMASI.value,
         )
 
-    def test_buyer_marks_payment_simulation(self):
+    def test_buyer_marks_dp_fifty_percent_for_preorder(self):
         order = self.make_order()
+        self.assertEqual(order.dp_amount, Decimal("25000"))
+        self.assertEqual(order.payment_amount, Decimal("25000"))
+        self.assertEqual(order.remaining_after_dp, Decimal("25000"))
+
         self.client.login(username="horecauji", password="password123")
         response = self.client.post(reverse("orders:mark_payment", args=[order.pk]))
         self.assertEqual(response.status_code, 302)
 
         payment = PaymentRecord.objects.get(order=order)
         self.assertEqual(payment.status, PaymentStatus.MENUNGGU_KONFIRMASI.value)
+        self.assertEqual(payment.paid_amount, Decimal("25000"))
+        self.assertIn("DP 50%", payment.note)
+
+    def test_surplus_order_is_paid_in_full(self):
+        order = self.make_order(order_type=OrderType.SURPLUS.value)
+        self.assertEqual(order.dp_amount, Decimal("0"))
+        self.assertEqual(order.payment_amount, order.total)
+        self.assertEqual(order.remaining_after_dp, Decimal("0"))
+
+        self.client.login(username="horecauji", password="password123")
+        self.client.post(reverse("orders:mark_payment", args=[order.pk]))
+        payment = PaymentRecord.objects.get(order=order)
         self.assertEqual(payment.paid_amount, order.total)
-        self.assertIn("Menunggu konfirmasi petani", payment.note)
+
+    def test_farmer_confirms_dp_and_status_becomes_recorded(self):
+        order = self.make_order()
+        self.client.login(username="horecauji", password="password123")
+        self.client.post(reverse("orders:mark_payment", args=[order.pk]))
+        self.client.logout()
+
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.post(reverse("orders:confirm_dp", args=[order.pk]))
+        self.assertEqual(response.status_code, 302)
+
+        payment = PaymentRecord.objects.get(order=order)
+        self.assertEqual(payment.status, PaymentStatus.DP_TERCATAT.value)
+        self.assertEqual(payment.paid_amount, Decimal("25000"))
+        self.assertIn("dikonfirmasi petani", payment.note)
+
+    def test_confirm_dp_rejected_for_surplus_order(self):
+        order = self.make_order(order_type=OrderType.SURPLUS.value)
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.post(reverse("orders:confirm_dp", args=[order.pk]))
+        self.assertEqual(response.status_code, 302)
+        payment = PaymentRecord.objects.get(order=order)
+        self.assertEqual(payment.status, PaymentStatus.BELUM_DIBAYAR.value)
+
+    def test_order_detail_shows_dp_breakdown(self):
+        order = self.make_order()
+        self.client.login(username="horecauji", password="password123")
+        response = self.client.get(reverse("orders:detail", args=[order.pk]))
+        self.assertContains(response, "DP 50% (simulasi)")
+        self.assertContains(response, "Sisa setelah DP")
+        self.assertContains(response, "Rp 25.000")
 
     def test_farmer_cannot_mark_payment_as_buyer(self):
         order = self.make_order()

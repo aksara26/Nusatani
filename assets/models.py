@@ -1,5 +1,6 @@
 """Pencatatan aset usaha petani, starter kit, dan simulasi ijarah (Tahap 6)."""
 
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -82,6 +83,20 @@ class Asset(models.Model):
         validators=[MinValueValidator(Decimal("0.01"))],
         verbose_name="Cicilan ijarah per bulan",
     )
+    ijarah_installments_paid = models.PositiveIntegerField(
+        default=0, verbose_name="Angsuran ijarah terbayar (simulasi)"
+    )
+    ijarah_last_autodebit_at = models.DateTimeField(
+        null=True, blank=True, verbose_name="Autodebet terakhir (simulasi)"
+    )
+    estimated_cost = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0.01"))],
+        verbose_name="Estimasi nilai aset (Rp)",
+    )
     notes = models.TextField(blank=True, verbose_name="Catatan")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Dibuat")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Diperbarui")
@@ -110,6 +125,42 @@ class Asset(models.Model):
         if self.ijarah_duration_months is None or self.ijarah_monthly_payment is None:
             return None
         return Decimal(self.ijarah_duration_months) * self.ijarah_monthly_payment
+
+    @property
+    def ijarah_installments(self):
+        """Jadwal angsuran hasil hitung dari tenor dan cicilan bulanan."""
+        if not self.is_ijarah:
+            return []
+        if not self.ijarah_duration_months or self.ijarah_monthly_payment is None:
+            return []
+        start = self.acquisition_date or self.created_at.date()
+        paid = min(self.ijarah_installments_paid or 0, self.ijarah_duration_months)
+        schedule = []
+        for number in range(1, self.ijarah_duration_months + 1):
+            schedule.append(
+                {
+                    "number": number,
+                    "amount": self.ijarah_monthly_payment,
+                    "due_date": start + timedelta(days=30 * (number - 1)),
+                    "paid": number <= paid,
+                }
+            )
+        return schedule
+
+    @property
+    def ijarah_progress_percent(self):
+        if not self.ijarah_duration_months:
+            return 0
+        paid = min(self.ijarah_installments_paid or 0, self.ijarah_duration_months)
+        return round(paid * 100 / self.ijarah_duration_months)
+
+    @property
+    def ijarah_is_complete(self):
+        return bool(
+            self.is_ijarah
+            and self.ijarah_duration_months
+            and (self.ijarah_installments_paid or 0) >= self.ijarah_duration_months
+        )
 
     @property
     def condition_badge_class(self):
