@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load dashboard_icons %}
+
+{% block title %}Riwayat Insiden — NusaTani{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <div class="section-kicker">Pengingat lintas peran</div>
+    <h1 class="h3 mb-1">Riwayat Insiden</h1>
+    <p class="small text-muted mb-0">
+      Catatan keterlambatan, penolakan QC, dan kewajiban lain yang melibatkan Anda.
+      Pengingat hanya hilang setelah pelanggar menyelesaikan kewajiban dan pihak
+      yang dirugikan mengonfirmasi.
+    </p>
+  </div>
+  <div class="page-header-actions">
+    <div class="incident-summary" aria-label="Ringkasan insiden">
+      <span class="chip chip--dibatalkan">{{ active_count }} aktif</span>
+      <span class="chip chip--menunggu">{{ waiting_count }} menunggu</span>
+      <span class="chip chip--selesai">{{ resolved_count }} selesai</span>
+    </div>
+  </div>
+</div>
+
+<nav class="incident-filter" aria-label="Filter riwayat insiden">
+  {% for filter in status_filters %}
+  <a class="incident-filter-link{% if filter.active %} active{% endif %}"
+     href="?status={{ filter.key }}"
+     {% if filter.active %}aria-current="page"{% endif %}>
+    {{ filter.label }}
+    <span class="incident-filter-count">{{ filter.count }}</span>
+  </a>
+  {% endfor %}
+</nav>
+
+{% if cases %}
+<div class="incident-stack">
+  {% for case in cases %}
+    {% include "incidents/_case.html" %}
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">
+    <svg class="icon" width="48" height="48" aria-hidden="true"><use href="#icon-badge-check"/></svg>
+  </div>
+  <h3>Belum ada insiden</h3>
+  <p>
+    {% if status_filter == "semua" %}
+      Tidak ada insiden yang melibatkan Anda saat ini.
+    {% else %}
+      Tidak ada insiden pada filter ini.
+    {% endif %}
+  </p>
+</div>
+{% endif %}
+
+<div class="alert alert-info small mt-4 mb-0" role="note">
+  <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#icon-info-circle"/></svg>
+  Seluruh konsekuensi pada halaman ini adalah simulasi demo. Tidak ada potongan
+  uang nyata atau integrasi 3PL sungguhan.
+</div>
+{% endblock %}

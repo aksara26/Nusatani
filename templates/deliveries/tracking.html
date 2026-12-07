@@ -24,6 +24,21 @@
   </div>
 </div>
 
+{% if delivery.sla_is_late %}
+<div class="incident-alert" role="alert">
+  <svg class="icon" width="22" height="22" aria-hidden="true"><use href="#icon-alert-triangle"/></svg>
+  <div class="incident-alert-body">
+    <div class="incident-alert-eyebrow">Pengiriman terlambat</div>
+    <strong class="incident-alert-title">Paket ini terlambat</strong>
+    <p>
+      {{ order.order_number }} · {{ delivery.courier_name }}. Keterlambatan sudah
+      dicatat di Riwayat Insiden dan menunggu konfirmasi pembeli.
+    </p>
+  </div>
+  <a class="btn btn-sm btn-outline-danger" href="{% url 'incidents:list' %}">Riwayat Insiden</a>
+</div>
+{% endif %}
+
 <div class="row g-4">
   <div class="col-12 col-lg-8">
     <div class="card mb-4">
@@ -62,7 +77,7 @@
           </div>
           <div class="text-lg-end">
             <span class="chip {% if delivery.sla_is_late %}chip--dibatalkan{% elif delivery.sla_started_at %}chip--dikirim{% else %}chip--netral{% endif %}">
-              {{ delivery.sla_status_label }}
+              {% if delivery.sla_is_late %}Terlambat{% else %}{{ delivery.sla_status_label }}{% endif %}
             </span>
             {% if delivery.sla_started_at %}
             <div class="small text-muted mt-1">
@@ -71,8 +86,8 @@
                       data-sla-minutes="{{ delivery.sla_minutes }}"
                       data-deadline="{{ delivery.sla_deadline_iso }}"
                       {% if delivery.status == 'diterima' %}data-sla-frozen="1"{% endif %}>
-                {% if delivery.sla_remaining_minutes < 0 %}
-                Terlampaui {{ delivery.sla_remaining_minutes|stringformat:"d"|slice:"1:" }} menit
+                {% if delivery.sla_is_late %}
+                Terlambat
                 {% else %}
                 {{ delivery.sla_remaining_minutes }} menit
                 {% endif %}
@@ -180,9 +195,7 @@
 
   function render() {
     const remaining = Math.round((deadline - Date.now()) / 60000);
-    target.textContent = remaining < 0
-      ? "Terlampaui " + Math.abs(remaining) + " menit"
-      : remaining + " menit";
+    target.textContent = remaining < 0 ? "Terlambat" : remaining + " menit";
 
     const isLate = remaining <= 0;
     const isWarning = !isLate && remaining <= 30;

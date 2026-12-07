@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "assets",
     "mentorship",
     "bankku",
+    "incidents",
 ]
 
 MIDDLEWARE = [

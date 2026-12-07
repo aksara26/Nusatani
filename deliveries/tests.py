@@ -100,7 +100,7 @@ class DeliveryFlowTests(TestCase):
             delivery.sla_deadline,
             delivery.sla_started_at + timedelta(minutes=120),
         )
-        self.assertIn(delivery.sla_status_label, {"Berjalan", "Terlampaui"})
+        self.assertIn(delivery.sla_status_label, {"Berjalan", "Terlambat"})
 
     def test_tracking_shows_sla_countdown(self):
         delivery = self.make_delivery()
@@ -115,11 +115,12 @@ class DeliveryFlowTests(TestCase):
         delivery.sla_started_at = timezone.now() - timedelta(hours=3)
         delivery.save(update_fields=["sla_started_at"])
         self.assertTrue(delivery.sla_is_late)
-        self.assertEqual(delivery.sla_status_label, "Terlampaui")
+        self.assertEqual(delivery.sla_status_label, "Terlambat")
 
         self.client.login(username="petaniuji", password="password123")
         response = self.client.get(reverse("deliveries:detail", args=[delivery.pk]))
-        self.assertContains(response, "Terlampaui")
+        self.assertContains(response, "Terlambat")
+        self.assertNotContains(response, "Terlampaui")
 
     def test_delivery_list_search_and_status_filter(self):
         order = self.make_order()

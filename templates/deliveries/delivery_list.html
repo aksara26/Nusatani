@@ -58,12 +58,17 @@
         </thead>
         <tbody>
           {% for delivery in deliveries %}
-          <tr>
+          <tr class="{% if delivery.sla_is_late %}row--late{% endif %}">
             <td data-label="No. Pesanan">{{ delivery.order.order_number }}</td>
             <td data-label="Petani">{{ delivery.order.farmer.username }}</td>
             <td data-label="Pembeli">{{ delivery.order.buyer.username }}</td>
             <td data-label="Kurir">{{ delivery.courier_name }}</td>
-            <td data-label="Status">{{ delivery.get_status_display|nt_chip|safe }}</td>
+            <td data-label="Status">
+              {{ delivery.get_status_display|nt_chip|safe }}
+              {% if delivery.sla_is_late %}
+              <span class="chip chip--dibatalkan incident-inline-chip">Terlambat</span>
+              {% endif %}
+            </td>
             <td class="text-end" data-label="Aksi">
               <div class="d-inline-flex gap-2">
                 <a class="btn btn-sm btn-outline-primary" href="{% url 'deliveries:detail' delivery.pk %}">Detail</a>

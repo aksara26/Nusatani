@@ -151,8 +151,20 @@
         {% if order.delivery.sla_started_at %}
         <p class="small mb-2">
           <strong>SLA {{ order.delivery.sla_minutes }} menit (simulasi):</strong>
-          {{ order.delivery.sla_status_label }} · batas {{ order.delivery.sla_deadline|date:"d M Y H:i" }}
+          {% if order.delivery.sla_is_late %}Terlambat{% else %}{{ order.delivery.sla_status_label }}{% endif %}
+          · batas {{ order.delivery.sla_deadline|date:"d M Y H:i" }}
         </p>
+        {% endif %}
+        {% if order.delivery.sla_is_late %}
+        <div class="incident-alert incident-alert--compact" role="alert">
+          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#icon-alert-triangle"/></svg>
+          <div class="incident-alert-body">
+            <div class="incident-alert-eyebrow">Pengiriman terlambat</div>
+            <strong class="incident-alert-title">Paket ini terlambat</strong>
+            <p>Keterlambatan sudah dicatat di Riwayat Insiden.</p>
+          </div>
+          <a class="btn btn-sm btn-outline-danger" href="{% url 'incidents:list' %}">Riwayat Insiden</a>
+        </div>
         {% endif %}
         <div class="d-flex flex-wrap gap-2">
           <a class="btn btn-sm btn-outline-primary" href="{% url 'deliveries:detail' order.delivery.pk %}">Lihat pengiriman</a>

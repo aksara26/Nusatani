@@ -11,6 +11,7 @@ from bankku.models import (
     FinancingAssessment,
 )
 from deliveries.models import Delivery
+from incidents.models import IncidentCase
 from mentorship.models import Mentorship, MentorshipActivity
 from orders.models import Order
 from products.models import Product, Variety
@@ -47,10 +48,12 @@ class Command(BaseCommand):
             assessment_count = FinancingAssessment.objects.count()
             application_count = FinancingApplication.objects.count()
             product_count = Product.objects.count()
+            incident_count = IncidentCase.objects.count()
 
             Delivery.objects.all().delete()
             QualityInspection.objects.all().delete()
             Order.objects.all().delete()
+            IncidentCase.objects.all().delete()
             FinancingApplication.objects.all().delete()
             Asset.objects.all().delete()
             MentorshipActivity.objects.all().delete()
@@ -66,7 +69,8 @@ class Command(BaseCommand):
                 f"{order_count} pesanan, {asset_count} aset, "
                 f"{activity_count} kegiatan mentor, {mentorship_count} pendampingan, "
                 f"{assessment_count} penilaian, {performance_count} performa, "
-                f"{application_count} pengajuan pembiayaan, {product_count} produk."
+                f"{application_count} pengajuan pembiayaan, {product_count} produk, "
+                f"{incident_count} insiden."
             )
         )
         self.stdout.write(

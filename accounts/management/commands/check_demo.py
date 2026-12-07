@@ -4,8 +4,9 @@ Jalankan sebelum presentasi, terutama di server:
 
     python manage.py check_demo
 
-Perintah ini tidak mengubah data. Perintah berhenti dengan kode keluar 1
-jika ada masalah yang harus diperbaiki.
+Perintah ini memeriksa tanpa mengubah data demo. Halaman yang dibuka dapat
+mencatat pengingat insiden baru dari data yang sudah ada. Perintah berhenti
+dengan kode keluar 1 jika ada masalah yang harus diperbaiki.
 """
 
 import sys
@@ -284,9 +285,15 @@ class Command(BaseCommand):
         self._section("Halaman per peran")
 
         checks = [
-            ("petani1", "/accounts/dashboard/", "dashboard petani", ("Produk aktif",)),
+            ("petani1", "/accounts/dashboard/", "dashboard petani", ("Produk aktif", "Pengingat")),
             ("petani1", "/orders/masuk/", "pesanan masuk petani", ("NT-DEMO",)),
             ("petani1", "/deliveries/", "daftar pengiriman", ("NT-DEMO",)),
+            (
+                "petani1",
+                "/insiden/",
+                "riwayat insiden petani",
+                ("Riwayat Insiden", "Produk ditolak QC"),
+            ),
         ]
         if "dp_order" in data:
             checks.append(
@@ -304,6 +311,14 @@ class Command(BaseCommand):
                     f"/deliveries/{data['delivery'].pk}/",
                     "detail SLA pengiriman",
                     ("SLA pengiriman", f"{SLA_MINUTES} menit"),
+                )
+            )
+            checks.append(
+                (
+                    "konsumen1",
+                    f"/deliveries/{data['delivery'].pk}/",
+                    "banner keterlambatan pengiriman",
+                    ("Paket ini terlambat", "Riwayat Insiden"),
                 )
             )
         if "starter_asset" in data:
@@ -331,24 +346,58 @@ class Command(BaseCommand):
                     "horeca1",
                     "/accounts/dashboard/",
                     "dashboard HOREKA",
-                    ("Buat pre-order",),
+                    ("Buat pre-order", "Pengingat"),
                 ),
                 ("horeca1", "/orders/saya/", "pesanan HOREKA", ("NT-DEMO",)),
                 (
                     "konsumen1",
                     "/accounts/dashboard/",
                     "dashboard konsumen",
-                    ("Pesanan surplus",),
+                    ("Pesanan surplus", "Pengingat"),
                 ),
                 ("konsumen1", "/orders/saya/", "pesanan konsumen", ("NT-DEMO",)),
-                ("qc1", "/accounts/dashboard/", "dashboard QC", ("Antrean QC",)),
+                (
+                    "konsumen1",
+                    "/insiden/",
+                    "riwayat insiden konsumen",
+                    ("Pengiriman terlambat",),
+                ),
+                (
+                    "qc1",
+                    "/accounts/dashboard/",
+                    "dashboard QC",
+                    ("Antrean QC", "Pengingat"),
+                ),
+                (
+                    "qc1",
+                    "/insiden/",
+                    "riwayat insiden QC",
+                    ("Pemeriksaan QC menggantung",),
+                ),
                 (
                     "mentor1",
                     "/accounts/dashboard/",
                     "dashboard mentor",
-                    ("Petani dibimbing",),
+                    ("Petani dibimbing", "Pengingat"),
                 ),
-                ("bank1", "/accounts/dashboard/", "dashboard bank", ("Rata-rata skor",)),
+                (
+                    "mentor1",
+                    "/insiden/",
+                    "riwayat insiden mentor",
+                    ("Sesi pendampingan terlewat",),
+                ),
+                (
+                    "bank1",
+                    "/accounts/dashboard/",
+                    "dashboard bank",
+                    ("Rata-rata skor", "Pengingat"),
+                ),
+                (
+                    "bank1",
+                    "/insiden/",
+                    "riwayat insiden bank",
+                    ("Keputusan pembiayaan menggantung",),
+                ),
                 (
                     "bank1",
                     "/bankku/",

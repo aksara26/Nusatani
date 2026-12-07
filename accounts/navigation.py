@@ -30,6 +30,7 @@ ROLE_FEATURE_MENUS = {
     Role.FARMER.value: {
         "label": "Fitur Petani",
         "items": (
+            _item("Riwayat Insiden", "incidents:list", "alert-triangle", ("incidents:*",)),
             _item(
                 "Produk Saya",
                 "products:my_products",
@@ -71,6 +72,7 @@ ROLE_FEATURE_MENUS = {
     Role.HORECA.value: {
         "label": "Fitur HOREKA",
         "items": (
+            _item("Riwayat Insiden", "incidents:list", "alert-triangle", ("incidents:*",)),
             _item("Sisaku", "products:surplus", "sprout", ("products:surplus",)),
             _item("Pre-order", "orders:preorder_create", "calendar"),
             _item("Pesan Surplus", "orders:surplus_create", "shopping-bag"),
@@ -86,6 +88,7 @@ ROLE_FEATURE_MENUS = {
     Role.CONSUMER.value: {
         "label": "Fitur Konsumen",
         "items": (
+            _item("Riwayat Insiden", "incidents:list", "alert-triangle", ("incidents:*",)),
             _item("Sisaku", "products:surplus", "sprout", ("products:surplus",)),
             _item("Pesan Surplus", "orders:surplus_create", "shopping-bag"),
             _item(
@@ -100,6 +103,7 @@ ROLE_FEATURE_MENUS = {
     Role.QC.value: {
         "label": "Fitur Quality Control",
         "items": (
+            _item("Riwayat Insiden", "incidents:list", "alert-triangle", ("incidents:*",)),
             _item(
                 "Qualityku",
                 "quality_control:queue",
@@ -111,6 +115,7 @@ ROLE_FEATURE_MENUS = {
     Role.MENTOR.value: {
         "label": "Fitur Mentor",
         "items": (
+            _item("Riwayat Insiden", "incidents:list", "alert-triangle", ("incidents:*",)),
             _item(
                 "Pendampingan Saya",
                 "mentorship:list",
@@ -133,6 +138,7 @@ ROLE_FEATURE_MENUS = {
     Role.BANK.value: {
         "label": "Fitur BANKKU",
         "items": (
+            _item("Riwayat Insiden", "incidents:list", "alert-triangle", ("incidents:*",)),
             _item("BANKKU", "bankku:dashboard", "landmark", ("bankku:dashboard",)),
         ),
     },

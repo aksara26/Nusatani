@@ -655,6 +655,8 @@ def _dashboard_data(user):
 @never_cache
 @role_required(*[role.value for role in Role])
 def dashboard(request):
+    from incidents.services import dashboard_summary
+
     role_value = request.user.role
     role_config = ROLE_DASHBOARDS.get(role_value, ROLE_DASHBOARDS[Role.CONSUMER.value])
     return render(
@@ -663,6 +665,7 @@ def dashboard(request):
         {
             "dashboard": role_config,
             "dashboard_data": _dashboard_data(request.user),
+            "incident_summary": dashboard_summary(request.user),
             "role_label": request.user.get_role_display(),
         },
     )

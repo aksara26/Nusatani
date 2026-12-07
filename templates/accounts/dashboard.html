@@ -34,6 +34,55 @@
 </div>
 {% endif %}
 
+<!-- Pengingat Insiden -->
+{% if incident_summary.items %}
+<section class="incident-panel mb-4" aria-labelledby="incident-panel-title">
+  <div class="incident-panel-head">
+    <div>
+      <div class="section-kicker mb-1">Pengingat</div>
+      <h2 class="h5 mb-1" id="incident-panel-title">Perlu perhatian</h2>
+      <p class="small text-muted mb-0">
+        Pengingat hilang setelah pelanggar menyelesaikan kewajiban dan pihak
+        yang dirugikan mengonfirmasi.
+      </p>
+    </div>
+    <div class="incident-summary" aria-label="Ringkasan pengingat">
+      <span class="chip chip--dibatalkan">{{ incident_summary.active_count }} aktif</span>
+      {% if incident_summary.waiting_count %}
+      <span class="chip chip--menunggu">{{ incident_summary.waiting_count }} menunggu</span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="incident-panel-body">
+    {% for case in incident_summary.items %}
+    <a class="incident-mini incident-mini--{{ case.severity }}" href="{% url 'incidents:list' %}">
+      <span class="incident-mini-mark" aria-hidden="true"></span>
+      <span class="incident-mini-content">
+        <span class="incident-mini-title">{{ case.title }}</span>
+        <span class="incident-mini-meta">
+          {{ case.offender_label }}
+          <svg class="icon" width="12" height="12" aria-hidden="true"><use href="#icon-arrow-right"/></svg>
+          {{ case.victim_user.username|default:"—" }}
+          {% if case.order %}<span aria-hidden="true">·</span> {{ case.order.order_number }}{% endif %}
+        </span>
+        <span class="incident-mini-consequence">{{ case.consequence }}</span>
+      </span>
+      <span class="chip {{ case.status_chip_class }}">{{ case.get_status_display }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  <div class="incident-panel-foot">
+    <a class="small fw-semibold" href="{% url 'incidents:list' %}">
+      Buka Riwayat Insiden
+      <svg class="icon" width="14" height="14" aria-hidden="true"><use href="#icon-arrow-right"/></svg>
+    </a>
+    {% if incident_summary.active_count > incident_summary.items|length %}
+    <span class="small text-muted">{{ incident_summary.active_count }} insiden aktif</span>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
 <!-- Trend Chart (7 hari) -->
 {% if dashboard_data.chart %}
 <div class="chart-card{% if dashboard_data.chart.tone == 'amber' %} chart-card--amber{% endif %}">

@@ -107,5 +107,5 @@ class Delivery(models.Model):
             self.status == DeliveryStatus.DITERIMA.value
             and self.received_at is not None
         ):
-            return "Terlampaui" if self.sla_is_late else "Tepat waktu"
-        return "Terlampaui" if self.sla_is_late else "Berjalan"
+            return "Terlambat" if self.sla_is_late else "Tepat waktu"
+        return "Terlambat" if self.sla_is_late else "Berjalan"

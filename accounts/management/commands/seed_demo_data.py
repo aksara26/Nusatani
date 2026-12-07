@@ -37,6 +37,7 @@ DEMO_ORDERS = (
     "NT-DEMO-0003",
     "NT-DEMO-0004",
     "NT-DEMO-0005",
+    "NT-DEMO-0006",
 )
 
 
@@ -66,6 +67,7 @@ class Command(BaseCommand):
             konsumen = CustomUser.objects.get(username="konsumen1")
             qc = CustomUser.objects.get(username="qc1")
             mentor = CustomUser.objects.get(username="mentor1")
+            bank = CustomUser.objects.get(username="bank1")
         except CustomUser.DoesNotExist as exc:
             raise CommandError(
                 "Akun demo belum lengkap. Jalankan `python manage.py seed_demo_users` dulu."
@@ -78,11 +80,13 @@ class Command(BaseCommand):
             self._seed_financing_application(petani, assets)
             self._seed_mentorship(petani, mentor)
             self._seed_performance(petani)
+            self._seed_incidents(petani, horeca, konsumen, qc, mentor, bank)
 
         self.stdout.write(
             self.style.SUCCESS(
-                "Data demo siap: 4 produk, 5 pesanan, QC, pengiriman, 4 aset, "
-                "1 pengajuan pembiayaan, 2 pendampingan, dan indikator performa petani1."
+                "Data demo siap: 4 produk, 6 pesanan, QC, pengiriman, 4 aset, "
+                "1 pengajuan pembiayaan, 3 pendampingan, indikator performa petani1, "
+                "dan pengingat insiden untuk semua peran."
             )
         )
 
@@ -137,6 +141,7 @@ class Command(BaseCommand):
         needed_by=None,
         notes="",
     ):
+        now = timezone.now()
         Order.objects.filter(order_number=number).delete()
         order = Order.objects.create(
             order_number=number,
@@ -155,30 +160,47 @@ class Command(BaseCommand):
                 unit_price=product.price,
                 qc_result=qc_result,
             )
+            qc_user = CustomUser.objects.get(username="qc1")
             if qc_result == QcResult.LOLOS.value:
                 QualityInspection.objects.create(
                     order_item=item,
-                    inspector=CustomUser.objects.get(username="qc1"),
+                    inspector=qc_user,
                     visual_ok=True,
                     cleanliness_ok=True,
                     freshness_ok=True,
                     weight_ok=True,
                     notes="Sesuai standar pengiriman.",
                     result=QcStatus.LOLOS.value,
-                    inspected_at=timezone.now(),
+                    inspected_at=now,
                 )
-            elif status == OrderStatus.MENUNGGU_QC.value:
+            elif qc_result == QcResult.DITOLAK.value:
                 QualityInspection.objects.create(
                     order_item=item,
+                    inspector=qc_user,
+                    visual_ok=False,
+                    cleanliness_ok=False,
+                    freshness_ok=True,
+                    weight_ok=True,
+                    notes="Warna daun tidak konsisten; perlu produksi ulang.",
+                    result=QcStatus.DITOLAK.value,
+                    inspected_at=now,
+                )
+            elif status == OrderStatus.MENUNGGU_QC.value:
+                inspection = QualityInspection.objects.create(
+                    order_item=item,
+                    inspector=qc_user,
                     notes="Menunggu pemeriksaan petugas QC.",
                 )
+                if days_ago:
+                    QualityInspection.objects.filter(pk=inspection.pk).update(
+                        created_at=now - timedelta(days=days_ago, hours=2)
+                    )
 
         PaymentRecord.objects.create(
             order=order, status=payment_status, paid_amount=paid_amount
         )
 
         if delivery_status:
-            now = timezone.now()
             if delivery_status == DeliveryStatus.DITERIMA.value:
                 sent_at = now - timedelta(hours=3)
                 received_at = now - timedelta(hours=1)
@@ -190,7 +212,8 @@ class Command(BaseCommand):
             else:
                 sent_at = None
                 received_at = None
-                sla_started_at = now - timedelta(minutes=35)
+                # Sengaja melewati SLA agar skenario keterlambatan terlihat.
+                sla_started_at = now - timedelta(hours=3)
             Delivery.objects.create(
                 order=order,
                 status=delivery_status,
@@ -299,6 +322,19 @@ class Command(BaseCommand):
             days_ago=3,
             notes="Sudah lolos QC, menunggu kurir simulasi.",
         )
+        self._make_order(
+            "NT-DEMO-0006",
+            horeca,
+            petani,
+            OrderStatus.QC_DITOLAK.value,
+            OrderType.PREORDER.value,
+            [(sawi, 2, QcResult.DITOLAK.value)],
+            PaymentStatus.DP_TERCATAT.value,
+            15000,
+            days_ago=4,
+            needed_by=today - timedelta(days=1),
+            notes="Ditolak QC; petani perlu mengganti produk.",
+        )
 
     def _seed_assets(self, petani):
         specs = [
@@ -328,7 +364,7 @@ class Command(BaseCommand):
 
     def _seed_financing_application(self, petani, assets):
         starter = assets["Tray tanam 40x30"]
-        FinancingApplication.objects.update_or_create(
+        application, _ = FinancingApplication.objects.update_or_create(
             asset=starter,
             defaults={
                 "farmer": petani,
@@ -339,6 +375,10 @@ class Command(BaseCommand):
                 "decided_by": None,
                 "decided_at": None,
             },
+        )
+        # Backdate agar pengingat "keputusan menggantung" muncul saat demo.
+        FinancingApplication.objects.filter(pk=application.pk).update(
+            created_at=timezone.now() - timedelta(days=5)
         )
 
     def _seed_mentorship(self, petani, mentor):
@@ -381,8 +421,31 @@ class Command(BaseCommand):
             },
         )
 
+        missed, _ = Mentorship.objects.update_or_create(
+            farmer=petani,
+            mentor=mentor,
+            topic="Evaluasi serapan hara",
+            defaults={
+                "description": "Sesi tindak lanjut hasil panen pekan lalu.",
+                "scheduled_at": timezone.now() - timedelta(days=2),
+                "status": MentorshipStatus.DIJADWALKAN.value,
+            },
+        )
+        MentorshipActivity.objects.update_or_create(
+            mentorship=missed,
+            description="Sesi belum terlaksana; mentor perlu menjadwalkan ulang.",
+            defaults={"author": mentor, "evaluation": ""},
+        )
+
     def _seed_performance(self, petani):
         performance, _ = FarmerPerformance.objects.get_or_create(farmer=petani)
         performance.recalculate()
         assessment, _ = FinancingAssessment.objects.get_or_create(performance=performance)
         assessment.recalculate()
+
+    def _seed_incidents(self, petani, horeca, konsumen, qc, mentor, bank):
+        """Simpan pengingat insiden untuk semua peran demo."""
+        from incidents.services import sync_cases
+
+        for account in (petani, horeca, konsumen, qc, mentor, bank):
+            sync_cases(account)

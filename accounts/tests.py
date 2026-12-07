@@ -18,6 +18,7 @@ from bankku.models import (
     FinancingApplication,
     FinancingAssessment,
 )
+from incidents.models import IncidentCase
 from mentorship.models import Mentorship, MentorshipActivity
 from orders.models import Order, OrderItem, PaymentRecord
 from products.models import Product, Variety
@@ -95,11 +96,11 @@ class DemoLoginTests(TestCase):
             Product.objects.filter(farmer__username="petani1").count(), 4
         )
         self.assertEqual(
-            Order.objects.filter(order_number__startswith="NT-DEMO").count(), 5
+            Order.objects.filter(order_number__startswith="NT-DEMO").count(), 6
         )
         self.assertEqual(Asset.objects.filter(owner__username="petani1").count(), 4)
         self.assertEqual(
-            Mentorship.objects.filter(mentor__username="mentor1").count(), 2
+            Mentorship.objects.filter(mentor__username="mentor1").count(), 3
         )
         self.assertTrue(
             FarmerPerformance.objects.filter(farmer__username="petani1").exists()
@@ -265,7 +266,7 @@ class ResetDemoCommandTests(TestCase):
         call_command("reset_demo", "--yes", verbosity=0)
 
         self.assertEqual(
-            Order.objects.filter(order_number__startswith="NT-DEMO").count(), 5
+            Order.objects.filter(order_number__startswith="NT-DEMO").count(), 6
         )
         self.assertEqual(Asset.objects.filter(owner__username="petani1").count(), 4)
         self.assertEqual(
@@ -281,6 +282,19 @@ class ResetDemoCommandTests(TestCase):
         delivery = Order.objects.get(order_number="NT-DEMO-0005").delivery
         self.assertIsNotNone(delivery.sla_started_at)
         self.assertEqual(delivery.sla_minutes, 120)
+        self.assertTrue(delivery.sla_is_late)
+
+        incident_roles = set(
+            IncidentCase.objects.values_list("offender_role", flat=True)
+        )
+        self.assertTrue(
+            {"farmer", "horeca", "courier", "qc", "bank", "mentor"}
+            <= incident_roles,
+            incident_roles,
+        )
+        self.assertTrue(
+            IncidentCase.objects.filter(victim_user__username="petani1").exists()
+        )
 
 
 class CheckDemoCommandTests(TestCase):

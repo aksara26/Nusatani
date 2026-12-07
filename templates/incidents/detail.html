@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}{{ case.title }} — Riwayat Insiden{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'incidents:list' %}">Riwayat Insiden</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ case.title }}</li>
+  </ol>
+</nav>
+
+<div class="page-header">
+  <div class="page-header-title">
+    <div class="section-kicker">{{ case.get_kind_display }}</div>
+    <h1 class="h3 mb-1">{{ case.title }}</h1>
+    <p class="small text-muted mb-0">
+      {% if case.order %}{{ case.order.order_number }} · {% endif %}
+      {{ case.created_at|date:"d M Y H:i" }}
+    </p>
+  </div>
+</div>
+
+<div class="incident-stack">
+  {% include "incidents/_case.html" %}
+</div>
+{% endblock %}

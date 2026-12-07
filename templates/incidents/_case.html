@@ -1,0 +1,92 @@
+<article class="incident-card incident-card--{{ case.severity }}{% if case.is_resolved %} incident-card--selesai{% endif %}"
+         aria-labelledby="incident-{{ case.pk }}-title">
+  <div class="incident-card-head">
+    <div>
+      <div class="incident-eyebrow">
+        {{ case.get_kind_display }}
+        {% if case.order %}<span aria-hidden="true">·</span> {{ case.order.order_number }}{% endif %}
+      </div>
+      <h2 class="incident-card-title" id="incident-{{ case.pk }}-title">{{ case.title }}</h2>
+    </div>
+    <span class="chip {{ case.status_chip_class }}">{{ case.get_status_display }}</span>
+  </div>
+
+  <p class="incident-description">{{ case.description }}</p>
+
+  <dl class="incident-grid">
+    <div>
+      <dt class="incident-label">Pelanggar</dt>
+      <dd class="incident-value">{{ case.offender_label }}</dd>
+    </div>
+    <div>
+      <dt class="incident-label">Pihak dirugikan</dt>
+      <dd class="incident-value">{{ case.victim_user.username|default:"—" }}</dd>
+    </div>
+    <div>
+      <dt class="incident-label">Konsekuensi</dt>
+      <dd class="incident-value">{{ case.consequence }}</dd>
+    </div>
+    <div>
+      <dt class="incident-label">Dicatat</dt>
+      <dd class="incident-value">{{ case.created_at|date:"d M Y H:i" }}</dd>
+    </div>
+  </dl>
+
+  {% if case.note %}
+  <div class="incident-note">
+    <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-info-circle"/></svg>
+    <span><strong>Catatan:</strong> {{ case.note }}</span>
+  </div>
+  {% endif %}
+
+  {% if case.is_resolved %}
+  <p class="incident-foot">
+    Selesai {{ case.confirmed_at|date:"d M Y H:i" }}{% if case.confirmed_by %} · dikonfirmasi oleh {{ case.confirmed_by.username }}{% endif %}.
+  </p>
+  {% elif case.can_claim_now %}
+  <form class="incident-actions" method="post" action="{% url 'incidents:claim' case.pk %}"
+        data-confirm="Tandai kewajiban untuk insiden ini sudah diselesaikan? Pihak yang dirugikan masih perlu mengonfirmasi."
+        data-confirm-title="Selesaikan kewajiban"
+        data-confirm-ok="Ya, tandai selesai">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-sm btn-primary">
+      <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-check"/></svg>
+      Selesaikan kewajiban
+    </button>
+    {% if case.ui_link %}
+    <a class="btn btn-sm btn-outline-secondary" href="{{ case.ui_link }}">Lihat konteks</a>
+    {% endif %}
+  </form>
+  {% elif case.can_confirm_now %}
+  <div class="incident-actions">
+    <form method="post" action="{% url 'incidents:confirm' case.pk %}"
+          data-confirm="Konfirmasi bahwa kewajiban pada insiden ini sudah diterima? Pengingat akan dihapus."
+          data-confirm-title="Konfirmasi penyelesaian"
+          data-confirm-ok="Ya, konfirmasi">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-primary">
+        <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-check-circle"/></svg>
+        Konfirmasi selesai
+      </button>
+    </form>
+    <form class="incident-reject" method="post" action="{% url 'incidents:reject' case.pk %}">
+      {% csrf_token %}
+      <label class="visually-hidden" for="reason-{{ case.pk }}">Alasan penolakan</label>
+      <input class="form-control form-control-sm" id="reason-{{ case.pk }}" name="reason"
+             placeholder="Alasan penolakan" required maxlength="200">
+      <button type="submit" class="btn btn-sm btn-outline-danger">Tolak</button>
+    </form>
+    {% if case.ui_link %}
+    <a class="btn btn-sm btn-outline-secondary" href="{{ case.ui_link }}">Lihat konteks</a>
+    {% endif %}
+  </div>
+  {% elif case.is_waiting %}
+  <p class="incident-foot">
+    Menunggu konfirmasi pihak yang dirugikan sebelum pengingat dihapus.
+  </p>
+  {% elif case.is_open %}
+  <p class="incident-foot">
+    Menunggu pelanggar menyelesaikan kewajibannya.
+  </p>
+  {% endif %}
+</article>
