@@ -31,7 +31,7 @@
     <div class="incident-alert-eyebrow">Pengiriman terlambat</div>
     <strong class="incident-alert-title">Paket ini terlambat</strong>
     <p>
-      {{ order.order_number }} · {{ delivery.courier_name }}. Keterlambatan sudah
+      {{ order.order_number }} · {{ delivery.courier_display }}. Keterlambatan sudah
       dicatat di Riwayat Insiden dan menunggu konfirmasi pembeli.
     </p>
   </div>
@@ -60,7 +60,7 @@
 
         <div class="d-flex align-items-center gap-2 small text-muted">
           <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-truck"/></svg>
-          <span>{{ delivery.courier_name }}</span>
+          <span>{{ delivery.courier_display }}</span>
           <span aria-hidden="true">·</span>
           <span>Pengiriman simulasi</span>
         </div>

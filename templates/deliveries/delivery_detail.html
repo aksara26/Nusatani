@@ -36,8 +36,13 @@
     <div class="incident-alert-eyebrow">Pengiriman terlambat</div>
     <strong class="incident-alert-title">Paket ini terlambat</strong>
     <p>
-      {{ order.order_number }} · {{ delivery.courier_name }}. Keterlambatan sudah
-      dicatat di Riwayat Insiden dan menunggu konfirmasi pembeli.
+      {{ order.order_number }} · {{ delivery.courier_display }}.
+      {% if delivery.courier_id %}
+      Keterlambatan sudah dicatat di Riwayat Insiden untuk ditindaklanjuti kurir,
+      lalu dikonfirmasi pembeli.
+      {% else %}
+      Keterlambatan sudah dicatat di Riwayat Insiden dan menunggu konfirmasi pembeli.
+      {% endif %}
     </p>
   </div>
   <a class="btn btn-sm btn-outline-danger" href="{% url 'incidents:list' %}">Riwayat Insiden</a>
@@ -97,14 +102,14 @@
           <div class="list-group-item d-flex justify-content-between align-items-start">
             <div>
               <div class="fw-semibold">Disiapkan</div>
-              <div class="small text-muted">Produk lolos QC dan diserahkan ke kurir simulasi.</div>
+              <div class="small text-muted">Produk lolos QC dan ditugaskan ke kurir.</div>
             </div>
             <span class="chip chip--netral">{{ delivery.created_at|date:"d M Y H:i" }}</span>
           </div>
           <div class="list-group-item d-flex justify-content-between align-items-start">
             <div>
               <div class="fw-semibold">Dikirim</div>
-              <div class="small text-muted">Kurir simulasi mencatat pengiriman.</div>
+              <div class="small text-muted">Kurir mencatat pengiriman.</div>
             </div>
             <span class="chip {% if delivery.status != 'disiapkan' and delivery.sent_at %}chip--dikirim{% else %}chip--netral{% endif %}">
               {% if delivery.status != 'disiapkan' and delivery.sent_at %}{{ delivery.sent_at|date:"d M Y H:i" }}{% else %}Belum{% endif %}
@@ -123,33 +128,35 @@
       </div>
     </div>
 
-    {% if is_farmer or is_buyer %}
+    {% if is_farmer or is_buyer or is_courier %}
     <div class="card">
       <div class="card-header">
         <h2 class="h6 fw-bold mb-0">Aksi pengiriman</h2>
       </div>
       <div class="card-body">
         <div class="d-flex flex-wrap gap-2">
-          {% if delivery.status == 'disiapkan' and is_farmer %}
+          {% if can_mark_shipped %}
           <form method="post" action="{% url 'deliveries:update_status' delivery.pk %}"
                 data-confirm="Tandai pengiriman {{ order.order_number }} sebagai sedang dikirim?"
                 data-confirm-title="Tandai dikirim"
                 data-confirm-ok="Ya, tandai dikirim">
             {% csrf_token %}
             <input type="hidden" name="action" value="dikirim">
-            <button type="submit" class="btn btn-sm btn-primary">Tandai dikirim</button>
+            <button type="submit" class="btn btn-sm btn-primary">Tandai sedang dikirim</button>
           </form>
-          {% elif delivery.status == 'dikirim' %}
+          {% elif can_confirm_receipt %}
           <form method="post" action="{% url 'deliveries:update_status' delivery.pk %}"
                 data-confirm="Tandai pesanan {{ order.order_number }} sudah diterima dan selesai?"
                 data-confirm-title="Tandai diterima"
                 data-confirm-ok="Ya, selesaikan pesanan">
             {% csrf_token %}
             <input type="hidden" name="action" value="diterima">
-            <button type="submit" class="btn btn-sm btn-primary">Tandai diterima</button>
+            <button type="submit" class="btn btn-sm btn-primary">Konfirmasi diterima</button>
           </form>
           {% elif delivery.status == 'disiapkan' %}
-          <span class="chip chip--siap">Menunggu petani mengirim paket</span>
+          <span class="chip chip--siap">Menunggu kurir menandai paket dikirim</span>
+          {% elif delivery.status == 'dikirim' %}
+          <span class="chip chip--dikirim">Menunggu pembeli mengonfirmasi penerimaan</span>
           {% else %}
           <span class="chip chip--selesai">Pengiriman selesai</span>
           {% endif %}
@@ -158,6 +165,12 @@
           Status pesanan saat ini: <strong>{{ order.get_status_display }}</strong>.
           Status kirim dan status pesanan adalah dua hal berbeda.
         </p>
+        {% if delivery.courier_id is None %}
+        <p class="small text-muted mb-0 mt-1">
+          Belum ada akun kurir aktif. Pengiriman memakai <strong>Kurir Simulasi</strong>,
+          sehingga petani atau administrator dapat menandai paket dikirim.
+        </p>
+        {% endif %}
       </div>
     </div>
     {% endif %}
@@ -170,7 +183,11 @@
       </div>
       <div class="card-body">
         <dl class="row mb-0 small">
-          <dt class="col-5 text-muted">Kurir</dt><dd class="col-7">{{ delivery.courier_name }}</dd>
+          <dt class="col-5 text-muted">Kurir</dt><dd class="col-7">{{ delivery.courier_display }}</dd>
+          <dt class="col-5 text-muted">Akun kurir</dt>
+          <dd class="col-7">{% if delivery.courier_id %}{{ delivery.courier.username }}{% else %}Kurir Simulasi{% endif %}</dd>
+          <dt class="col-5 text-muted">Ditugaskan</dt>
+          <dd class="col-7">{% if delivery.assigned_at %}{{ delivery.assigned_at|date:"d M Y H:i" }}{% else %}—{% endif %}</dd>
           <dt class="col-5 text-muted">Pelacakan</dt><dd class="col-7">{{ delivery.tracking_number|default:"—" }}</dd>
           <dt class="col-5 text-muted">Status pesanan</dt><dd class="col-7">{{ order.get_status_display }}</dd>
         </dl>

@@ -1290,6 +1290,12 @@ a:hover { color: var(--primary-hover); text-decoration: underline; }
     grid-template-columns: repeat(2, 1fr);
   }
 }
+/* Tujuh peran demo: kartu terakhir di baris ketiga dibuat di tengah. */
+@media (min-width: 577px) {
+  .role-grid > .role-card:last-child:nth-child(3n + 1) {
+    grid-column: 2;
+  }
+}
 
 .role-card {
   position: relative;

@@ -43,6 +43,7 @@
             {% elif cfg.role == 'qc' %}<svg class="icon" width="22" height="22"><use href="#icon-clipboard-check"/></svg>
             {% elif cfg.role == 'mentor' %}<svg class="icon" width="22" height="22"><use href="#icon-graduation-cap"/></svg>
             {% elif cfg.role == 'bank' %}<svg class="icon" width="22" height="22"><use href="#icon-landmark"/></svg>
+            {% elif cfg.role == 'courier' %}<svg class="icon" width="22" height="22"><use href="#icon-truck"/></svg>
             {% endif %}
           </span>
           <span class="role-card-name">{{ cfg.label }}</span>
@@ -109,6 +110,7 @@
     {% elif selected_role_config.role == 'qc' %}<svg class="icon" width="20" height="20"><use href="#icon-clipboard-check"/></svg>
     {% elif selected_role_config.role == 'mentor' %}<svg class="icon" width="20" height="20"><use href="#icon-graduation-cap"/></svg>
     {% elif selected_role_config.role == 'bank' %}<svg class="icon" width="20" height="20"><use href="#icon-landmark"/></svg>
+    {% elif selected_role_config.role == 'courier' %}<svg class="icon" width="20" height="20"><use href="#icon-truck"/></svg>
     {% endif %}
   </div>
   <div class="demo-summary-info" style="min-width: 0;">
@@ -178,7 +180,8 @@
     consumer: { inputLabel: "Username / Email", placeholder: "contoh: konsumen1", hint: "Belanja microgreens segar untuk rumah tangga.", icon: "shopping-bag" },
     qc: { inputLabel: "ID Petugas QC", placeholder: "contoh: qc1", hint: "Periksa dan putuskan kelayakan produk sebelum dikirim.", icon: "clipboard-check" },
     mentor: { inputLabel: "Username Mentor", placeholder: "contoh: mentor1", hint: "Jadwalkan dan catat pendampingan petani.", icon: "graduation-cap" },
-    bank: { inputLabel: "Username / Email mitra", placeholder: "contoh: bank1", hint: "Pantau performa usaha dan indikator pembiayaan.", icon: "landmark" }
+    bank: { inputLabel: "Username / Email mitra", placeholder: "contoh: bank1", hint: "Pantau performa usaha dan indikator pembiayaan.", icon: "landmark" },
+    courier: { inputLabel: "ID Kurir", placeholder: "contoh: kurir1", hint: "Antar paket yang sudah lolos QC dan tandai saat mulai dikirim.", icon: "truck" }
   };
 
   const iconMap = {
@@ -187,7 +190,8 @@
     "shopping-bag": '<svg class="icon" width="20" height="20"><use href="#icon-shopping-bag"/></svg>',
     "clipboard-check": '<svg class="icon" width="20" height="20"><use href="#icon-clipboard-check"/></svg>',
     "graduation-cap": '<svg class="icon" width="20" height="20"><use href="#icon-graduation-cap"/></svg>',
-    landmark: '<svg class="icon" width="20" height="20"><use href="#icon-landmark"/></svg>'
+    landmark: '<svg class="icon" width="20" height="20"><use href="#icon-landmark"/></svg>',
+    truck: '<svg class="icon" width="20" height="20"><use href="#icon-truck"/></svg>'
   };
 
   function applyRole(role) {

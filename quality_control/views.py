@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from accounts.roles import Role
 from accounts.views import role_required
+from deliveries.services import assign_delivery_for_order
 from orders.models import Order, OrderStatus, QcResult
 
 from .forms import InspectionForm
@@ -26,6 +27,8 @@ def _apply_inspection_result(inspection):
             related.qc_result == QcResult.LOLOS.value for related in order.items.all()
         ):
             order.transition_to(OrderStatus.QC_LOLOS.value)
+            # Pengiriman langsung dibuat dan ditugaskan ke kurir aktif.
+            assign_delivery_for_order(order)
     elif inspection.result == QcStatus.DITOLAK.value:
         item.qc_result = QcResult.DITOLAK.value
         item.save(update_fields=["qc_result"])

@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from deliveries.models import Delivery
+from deliveries.models import Delivery, DeliveryStatus
 from orders.models import Order, OrderItem, OrderStatus, PaymentRecord, QcResult
 from products.models import Inventory, Product, Variety
 
@@ -76,8 +76,8 @@ class QualityControlTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(Order.objects.get(pk=order.pk).status, OrderStatus.DALAM_PRODUKSI.value)
 
-    def test_qc_approves_product(self):
-        """Skenario 8: QC lolos dan pesanan menjadi QC Lolos."""
+    def test_qc_approves_product_and_creates_delivery(self):
+        """Skenario 8: QC lolos, pengiriman dibuat, pesanan siap dikirim."""
         order = self.make_order(OrderStatus.MENUNGGU_QC.value)
         inspection = self.make_inspection(order.items.first())
         self.client.login(username="qcuJI", password="password123")
@@ -101,7 +101,34 @@ class QualityControlTests(TestCase):
         item = order.items.first()
         item.refresh_from_db()
         self.assertEqual(item.qc_result, QcResult.LOLOS.value)
-        self.assertEqual(Order.objects.get(pk=order.pk).status, OrderStatus.QC_LOLOS.value)
+        self.assertEqual(
+            Order.objects.get(pk=order.pk).status, OrderStatus.SIAP_DIKIRIM.value
+        )
+
+        delivery = Delivery.objects.get(order=order)
+        self.assertEqual(delivery.status, DeliveryStatus.DISIAPKAN.value)
+        self.assertIsNotNone(delivery.sla_started_at)
+        self.assertEqual(delivery.courier_name, "Kurir Simulasi")
+
+    def test_qc_pass_assigns_active_courier(self):
+        courier = User.objects.create_user(
+            username="kurirqc", password="password123", role="courier"
+        )
+        order = self.make_order(OrderStatus.MENUNGGU_QC.value)
+        inspection = self.make_inspection(order.items.first())
+        self.client.login(username="qcuJI", password="password123")
+        self.client.post(
+            reverse("quality_control:inspect", args=[inspection.pk]),
+            {"result": QcStatus.LOLOS.value, "notes": ""},
+        )
+
+        delivery = Delivery.objects.get(order=order)
+        self.assertEqual(delivery.courier, courier)
+        self.assertEqual(delivery.courier_name, "kurirqc")
+        self.assertIsNotNone(delivery.assigned_at)
+        self.assertEqual(
+            Order.objects.get(pk=order.pk).status, OrderStatus.SIAP_DIKIRIM.value
+        )
 
     def test_qc_rejects_product_and_blocks_delivery(self):
         """Skenario 9: produk ditolak QC tidak dapat dikirim."""
@@ -141,7 +168,10 @@ class QualityControlTests(TestCase):
             reverse("quality_control:inspect", args=[second.pk]),
             {"result": QcStatus.LOLOS.value, "notes": ""},
         )
-        self.assertEqual(Order.objects.get(pk=order.pk).status, OrderStatus.QC_LOLOS.value)
+        self.assertEqual(
+            Order.objects.get(pk=order.pk).status, OrderStatus.SIAP_DIKIRIM.value
+        )
+        self.assertTrue(Delivery.objects.filter(order=order).exists())
 
     def test_queue_requires_qc_role(self):
         self.client.login(username="petaniuji", password="password123")

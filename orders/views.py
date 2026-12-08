@@ -307,6 +307,7 @@ def order_detail(request, pk):
             "can_submit_qc": is_farmer and order.status == OrderStatus.DALAM_PRODUKSI.value,
             "can_prepare_delivery": (
                 is_farmer
+                and delivery is None
                 and order.status == OrderStatus.QC_LOLOS.value
                 and order.qc_ready
             ),

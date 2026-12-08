@@ -127,7 +127,7 @@
         <h2 class="h6 fw-bold mb-0">Pengiriman</h2>
       </div>
       <div class="card-body">
-        <p class="small text-muted">Semua produk sudah lolos QC. Siapkan data kurir simulasi.</p>
+        <p class="small text-muted">Semua produk sudah lolos QC. Pengiriman biasanya dibuat otomatis; tombol ini hanya cadangan jika data pengiriman belum terbentuk.</p>
         <a class="btn btn-sm btn-primary" href="{% url 'deliveries:prepare' order.pk %}">Siapkan pengiriman</a>
       </div>
     </div>
@@ -143,6 +143,13 @@
           <strong>Status pesanan:</strong> {{ order.get_status_display }}
           <span aria-hidden="true">·</span>
           <strong>Status kirim:</strong> {{ order.delivery.get_status_display }}
+        </p>
+        <p class="small mb-2">
+          <strong>Kurir:</strong> {{ order.delivery.courier_display }}
+          {% if order.delivery.assigned_at %}
+          <span aria-hidden="true">·</span>
+          ditugaskan {{ order.delivery.assigned_at|date:"d M Y H:i" }}
+          {% endif %}
         </p>
         <p class="small text-muted">
           Status pesanan mengikuti tahap produksi. Status kirim mengikuti perjalanan paket

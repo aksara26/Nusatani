@@ -35,6 +35,7 @@ DEMO_ACCOUNTS = [
     ("qc1", "qc", False),
     ("mentor1", "mentor", False),
     ("bank1", "bank", False),
+    ("kurir1", "courier", False),
 ]
 
 # Penanda bahwa dashboard benar-benar berbeda per peran, bukan template generik.
@@ -46,6 +47,7 @@ DASHBOARD_MARKERS = {
     "qc": "Antrean QC",
     "mentor": "Petani dibimbing",
     "bank": "Rata-rata skor",
+    "courier": "Pengiriman aktif",
 }
 
 
@@ -283,6 +285,8 @@ class ResetDemoCommandTests(TestCase):
         self.assertIsNotNone(delivery.sla_started_at)
         self.assertEqual(delivery.sla_minutes, 120)
         self.assertTrue(delivery.sla_is_late)
+        self.assertIsNotNone(delivery.courier)
+        self.assertEqual(delivery.courier.username, "kurir1")
 
         incident_roles = set(
             IncidentCase.objects.values_list("offender_role", flat=True)

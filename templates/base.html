@@ -351,6 +351,9 @@
                 {% if user.role == 'bank' or user.is_superuser %}
                   <li><a class="dropdown-item d-flex align-items-center gap-2" href="{% url 'bankku:dashboard' %}"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-landmark"/></svg>BANKKU</a></li>
                 {% endif %}
+                {% if user.role == 'courier' or user.is_superuser %}
+                  <li><a class="dropdown-item d-flex align-items-center gap-2" href="{% url 'deliveries:list' %}"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-truck"/></svg>Pengiriman Saya</a></li>
+                {% endif %}
                 {% if user.role != 'admin' %}
                 <li><a class="dropdown-item d-flex align-items-center gap-2" href="{% url 'incidents:list' %}"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-alert-triangle"/></svg>Riwayat Insiden</a></li>
                 {% endif %}

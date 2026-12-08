@@ -16,11 +16,12 @@ DEMO_USERS = (
     ("qc1", Role.QC.value, False),
     ("mentor1", Role.MENTOR.value, False),
     ("bank1", Role.BANK.value, False),
+    ("kurir1", Role.COURIER.value, False),
 )
 
 
 class Command(BaseCommand):
-    help = "Membuat atau memperbaiki 7 akun demo agar bisa login dengan password123."
+    help = "Membuat atau memperbaiki 8 akun demo agar bisa login dengan password123."
 
     def add_arguments(self, parser):
         parser.add_argument(

@@ -77,6 +77,8 @@ class DeliveryFlowTests(TestCase):
         self.assertIsNotNone(delivery.sent_at)
         self.assertEqual(Order.objects.get(pk=order.pk).status, OrderStatus.DALAM_PENGIRIMAN.value)
 
+        self.client.logout()
+        self.client.login(username="konsumenuji", password="password123")
         response = self.client.post(
             reverse("deliveries:update_status", args=[delivery.pk]), {"action": "diterima"}
         )
@@ -265,3 +267,87 @@ class DeliveryFlowTests(TestCase):
             {"action": "diterima"},
         )
         self.assertEqual(response.status_code, 403)
+
+    def make_courier_delivery(self, courier):
+        order = self.make_order(status=OrderStatus.SIAP_DIKIRIM.value)
+        return Delivery.objects.create(
+            order=order,
+            courier=courier,
+            courier_name=courier.get_username(),
+            status=DeliveryStatus.DISIAPKAN.value,
+            sla_started_at=timezone.now(),
+            sla_minutes=120,
+            assigned_at=timezone.now(),
+        )
+
+    def test_assigned_courier_marks_shipped_and_buyer_confirms(self):
+        courier = User.objects.create_user(
+            username="kuriruji", password="password123", role="courier"
+        )
+        delivery = self.make_courier_delivery(courier)
+
+        self.client.login(username="petaniuji", password="password123")
+        self.client.post(
+            reverse("deliveries:update_status", args=[delivery.pk]),
+            {"action": "dikirim"},
+        )
+        delivery.refresh_from_db()
+        self.assertEqual(delivery.status, DeliveryStatus.DISIAPKAN.value)
+
+        self.client.logout()
+        self.client.login(username="kuriruji", password="password123")
+        response = self.client.get(reverse("deliveries:detail", args=[delivery.pk]))
+        self.assertContains(response, "Tandai sedang dikirim")
+        self.client.post(
+            reverse("deliveries:update_status", args=[delivery.pk]),
+            {"action": "dikirim"},
+        )
+        delivery.refresh_from_db()
+        self.assertEqual(delivery.status, DeliveryStatus.DIKIRIM.value)
+        self.assertEqual(
+            Order.objects.get(pk=delivery.order_id).status,
+            OrderStatus.DALAM_PENGIRIMAN.value,
+        )
+
+        self.client.logout()
+        self.client.login(username="konsumenuji", password="password123")
+        self.client.post(
+            reverse("deliveries:update_status", args=[delivery.pk]),
+            {"action": "diterima"},
+        )
+        delivery.refresh_from_db()
+        self.assertEqual(delivery.status, DeliveryStatus.DITERIMA.value)
+        self.assertEqual(
+            Order.objects.get(pk=delivery.order_id).status, OrderStatus.SELESAI.value
+        )
+
+    def test_other_courier_cannot_act_on_delivery(self):
+        courier = User.objects.create_user(
+            username="kuriruji", password="password123", role="courier"
+        )
+        other_courier = User.objects.create_user(
+            username="kurirlain", password="password123", role="courier"
+        )
+        delivery = self.make_courier_delivery(courier)
+        self.client.login(username=other_courier.username, password="password123")
+        response = self.client.post(
+            reverse("deliveries:update_status", args=[delivery.pk]),
+            {"action": "dikirim"},
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_courier_list_only_shows_own_deliveries(self):
+        courier = User.objects.create_user(
+            username="kuriruji", password="password123", role="courier"
+        )
+        other_courier = User.objects.create_user(
+            username="kurirlain", password="password123", role="courier"
+        )
+        own_delivery = self.make_courier_delivery(courier)
+        other_delivery = self.make_courier_delivery(other_courier)
+
+        self.client.login(username=courier.username, password="password123")
+        response = self.client.get(reverse("deliveries:list"))
+        self.assertContains(response, own_delivery.order.order_number)
+        self.assertNotContains(response, other_delivery.order.order_number)
+        self.assertContains(response, "Pengiriman Saya")

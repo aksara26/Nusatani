@@ -321,6 +321,38 @@ def _farmer_drafts(user):
     return drafts
 
 
+def _courier_late_draft(delivery):
+    """Insiden keterlambatan yang menjadi tanggung jawab kurir."""
+    order = delivery.order
+    courier = delivery.courier
+    if courier is not None:
+        offender_label = f"Kurir ({delivery.courier_display})"
+        initial_status = IncidentStatus.OPEN.value
+    else:
+        offender_label = f"Kurir simulasi ({delivery.courier_name})"
+        # Tanpa akun kurir, pembeli dapat langsung mengonfirmasi penyelesaian.
+        initial_status = IncidentStatus.WAITING.value
+    return _draft(
+        source_key=f"delivery-late:{delivery.pk}",
+        kind=IncidentKind.COURIER_LATE.value,
+        offender_user=courier,
+        offender_label=offender_label,
+        offender_role=Role.COURIER.value,
+        victim_user=order.buyer,
+        order=order,
+        title="Pengiriman terlambat",
+        description=(
+            f"Paket untuk pesanan {order.order_number} melewati "
+            "batas SLA pengiriman simulasi."
+        ),
+        consequence=CONSEQUENCES[IncidentKind.COURIER_LATE.value],
+        severity=SEVERITIES[IncidentKind.COURIER_LATE.value],
+        url=_delivery_url(delivery),
+        victim_url=_delivery_url(delivery),
+        initial_status=initial_status,
+    )
+
+
 def _buyer_drafts(user):
     from deliveries.models import Delivery
     from orders.models import Order
@@ -350,37 +382,34 @@ def _buyer_drafts(user):
             order__buyer=user,
             sla_started_at__isnull=False,
         )
-        .select_related("order__farmer", "order__buyer")
+        .select_related("order__farmer", "order__buyer", "courier")
         .order_by("sla_started_at")
     )
     for delivery in deliveries:
         if not delivery.sla_is_late:
             continue
-        order = delivery.order
-        drafts.append(
-            _draft(
-                source_key=f"delivery-late:{delivery.pk}",
-                kind=IncidentKind.COURIER_LATE.value,
-                offender_user=None,
-                offender_label=f"Kurir simulasi ({delivery.courier_name})",
-                offender_role="courier",
-                victim_user=order.buyer,
-                order=order,
-                title="Pengiriman terlambat",
-                description=(
-                    f"Paket untuk pesanan {order.order_number} melewati "
-                    "batas SLA pengiriman simulasi."
-                ),
-                consequence=CONSEQUENCES[IncidentKind.COURIER_LATE.value],
-                severity=SEVERITIES[IncidentKind.COURIER_LATE.value],
-                url=_delivery_url(delivery),
-                victim_url=_delivery_url(delivery),
-                # Kurir tidak punya akun; garansi 3PL dianggap sudah berjalan
-                # sehingga pembeli cukup mengonfirmasi.
-                initial_status=IncidentStatus.WAITING.value,
-            )
-        )
+        drafts.append(_courier_late_draft(delivery))
 
+    return drafts
+
+
+def _courier_drafts(user):
+    """Insiden keterlambatan untuk pengiriman yang ditugaskan ke kurir ini."""
+    from deliveries.models import Delivery
+
+    drafts = []
+    deliveries = (
+        Delivery.objects.filter(
+            courier=user,
+            sla_started_at__isnull=False,
+        )
+        .select_related("order__buyer", "order__farmer", "courier")
+        .order_by("sla_started_at")
+    )
+    for delivery in deliveries:
+        if not delivery.sla_is_late:
+            continue
+        drafts.append(_courier_late_draft(delivery))
     return drafts
 
 
@@ -517,6 +546,8 @@ def collect_for_user(user):
         drafts = _farmer_drafts(user)
     elif role in {Role.HORECA.value, Role.CONSUMER.value}:
         drafts = _buyer_drafts(user)
+    elif role == Role.COURIER.value:
+        drafts = _courier_drafts(user)
     elif role == Role.QC.value:
         drafts = _qc_drafts(user)
     elif role == Role.BANK.value:

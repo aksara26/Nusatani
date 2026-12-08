@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
@@ -18,6 +19,15 @@ class DeliveryStatus(models.TextChoices):
 
 class Delivery(models.Model):
     order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name="delivery")
+    courier = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="deliveries_as_courier",
+        verbose_name="Akun kurir",
+        help_text="Kosong jika pengiriman memakai kurir simulasi tanpa akun.",
+    )
     courier_name = models.CharField(max_length=100, default="Kurir Simulasi", verbose_name="Nama kurir")
     tracking_number = models.CharField(max_length=100, blank=True, verbose_name="Nomor pelacakan")
     status = models.CharField(
@@ -35,6 +45,9 @@ class Delivery(models.Model):
         default=SLA_MINUTES_DEFAULT, verbose_name="Batas SLA (menit)"
     )
     notes = models.TextField(blank=True, verbose_name="Catatan")
+    assigned_at = models.DateTimeField(
+        null=True, blank=True, verbose_name="Ditugaskan pada"
+    )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Dibuat")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Diperbarui")
 
@@ -45,6 +58,13 @@ class Delivery(models.Model):
 
     def __str__(self):
         return f"{self.order.order_number} — {self.get_status_display()}"
+
+    @property
+    def courier_display(self):
+        """Nama kurir untuk tampilan; pakai akun jika ada."""
+        if self.courier_id:
+            return self.courier.get_full_name() or self.courier.get_username()
+        return self.courier_name or "Kurir Simulasi"
 
     @property
     def status_badge_class(self):

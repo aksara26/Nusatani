@@ -68,6 +68,7 @@ class Command(BaseCommand):
             qc = CustomUser.objects.get(username="qc1")
             mentor = CustomUser.objects.get(username="mentor1")
             bank = CustomUser.objects.get(username="bank1")
+            kurir = CustomUser.objects.get(username="kurir1")
         except CustomUser.DoesNotExist as exc:
             raise CommandError(
                 "Akun demo belum lengkap. Jalankan `python manage.py seed_demo_users` dulu."
@@ -75,12 +76,12 @@ class Command(BaseCommand):
 
         with transaction.atomic():
             products = self._seed_products(petani)
-            self._seed_orders(petani, horeca, konsumen, products)
+            self._seed_orders(petani, horeca, konsumen, kurir, products)
             assets = self._seed_assets(petani)
             self._seed_financing_application(petani, assets)
             self._seed_mentorship(petani, mentor)
             self._seed_performance(petani)
-            self._seed_incidents(petani, horeca, konsumen, qc, mentor, bank)
+            self._seed_incidents(petani, horeca, konsumen, qc, mentor, bank, kurir)
 
         self.stdout.write(
             self.style.SUCCESS(
@@ -140,6 +141,7 @@ class Command(BaseCommand):
         days_ago=0,
         needed_by=None,
         notes="",
+        courier=None,
     ):
         now = timezone.now()
         Order.objects.filter(order_number=number).delete()
@@ -216,12 +218,19 @@ class Command(BaseCommand):
                 sla_started_at = now - timedelta(hours=3)
             Delivery.objects.create(
                 order=order,
+                courier=courier,
+                courier_name=(
+                    (courier.get_full_name() or courier.get_username())
+                    if courier is not None
+                    else "Kurir Simulasi"
+                ),
                 status=delivery_status,
                 tracking_number=f"TRK-{number[-4:]}",
                 sent_at=sent_at,
                 received_at=received_at,
                 sla_started_at=sla_started_at,
                 sla_minutes=120,
+                assigned_at=now if courier is not None else None,
                 notes="Pengiriman simulasi NusaTani.",
             )
 
@@ -230,7 +239,7 @@ class Command(BaseCommand):
         )
         return order
 
-    def _seed_orders(self, petani, horeca, konsumen, products):
+    def _seed_orders(self, petani, horeca, konsumen, kurir, products):
         selada = products["Selada Microgreen Premium"]
         sawi = products["Sawi Putih Segar"]
         brokoli = products["Brokoli Microgreen"]
@@ -250,6 +259,7 @@ class Command(BaseCommand):
             days_ago=12,
             needed_by=today - timedelta(days=9),
             notes="Pesanan rutin mingguan HOREKA.",
+            courier=kurir,
         )
         order_0002 = self._make_order(
             "NT-DEMO-0002",
@@ -321,6 +331,7 @@ class Command(BaseCommand):
             delivery_status=DeliveryStatus.DISIAPKAN.value,
             days_ago=3,
             notes="Sudah lolos QC, menunggu kurir simulasi.",
+            courier=kurir,
         )
         self._make_order(
             "NT-DEMO-0006",
@@ -443,9 +454,9 @@ class Command(BaseCommand):
         assessment, _ = FinancingAssessment.objects.get_or_create(performance=performance)
         assessment.recalculate()
 
-    def _seed_incidents(self, petani, horeca, konsumen, qc, mentor, bank):
+    def _seed_incidents(self, petani, horeca, konsumen, qc, mentor, bank, kurir):
         """Simpan pengingat insiden untuk semua peran demo."""
         from incidents.services import sync_cases
 
-        for account in (petani, horeca, konsumen, qc, mentor, bank):
+        for account in (petani, horeca, konsumen, qc, mentor, bank, kurir):
             sync_cases(account)

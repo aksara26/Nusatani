@@ -24,7 +24,15 @@ from orders.models import Order, PaymentStatus
 
 User = get_user_model()
 
-DEMO_USERNAMES = ("petani1", "horeca1", "konsumen1", "qc1", "mentor1", "bank1")
+DEMO_USERNAMES = (
+    "petani1",
+    "horeca1",
+    "konsumen1",
+    "qc1",
+    "mentor1",
+    "bank1",
+    "kurir1",
+)
 DP_ORDER_NUMBER = "NT-DEMO-0003"
 READY_DP_ORDER_NUMBER = "NT-DEMO-0004"
 DELIVERY_ORDER_NUMBER = "NT-DEMO-0005"
@@ -161,7 +169,7 @@ class Command(BaseCommand):
                 "Jalankan `python manage.py reset_demo --yes`.",
             )
         else:
-            self._ok(f"6 akun demo tersedia: {', '.join(DEMO_USERNAMES)}")
+            self._ok(f"{len(DEMO_USERNAMES)} akun demo tersedia: {', '.join(DEMO_USERNAMES)}")
 
         numbers = (
             DP_ORDER_NUMBER,
@@ -228,6 +236,12 @@ class Command(BaseCommand):
                 delivery.sla_started_at is not None
                 and delivery.sla_deadline is not None,
                 f"SLA {DELIVERY_ORDER_NUMBER} sudah berjalan",
+            )
+            self._assert(
+                delivery.courier is not None
+                and delivery.courier.username == "kurir1",
+                f"Pengiriman {DELIVERY_ORDER_NUMBER} ditugaskan ke akun kurir1",
+                "Jalankan `python manage.py reset_demo --yes`.",
             )
 
         pending = FinancingApplication.objects.filter(
@@ -321,6 +335,14 @@ class Command(BaseCommand):
                     ("Paket ini terlambat", "Riwayat Insiden"),
                 )
             )
+            checks.append(
+                (
+                    "kurir1",
+                    f"/deliveries/{data['delivery'].pk}/",
+                    "aksi kurir pada detail pengiriman",
+                    ("Tandai sedang dikirim", "Kurir"),
+                )
+            )
         if "starter_asset" in data:
             checks.append(
                 (
@@ -403,6 +425,24 @@ class Command(BaseCommand):
                     "/bankku/",
                     "keputusan pembiayaan bank",
                     ("Setujui", "Tolak", "petani1"),
+                ),
+                (
+                    "kurir1",
+                    "/accounts/dashboard/",
+                    "dashboard kurir",
+                    ("Pengiriman aktif", "Pengingat"),
+                ),
+                (
+                    "kurir1",
+                    "/deliveries/",
+                    "pengiriman milik kurir",
+                    (DELIVERY_ORDER_NUMBER, "Pengiriman Saya"),
+                ),
+                (
+                    "kurir1",
+                    "/insiden/",
+                    "riwayat insiden kurir",
+                    ("Pengiriman terlambat",),
                 ),
                 (
                     "petani1",

@@ -638,6 +638,59 @@ def _admin_dashboard(user):
     }
 
 
+def _courier_dashboard(user):
+    from deliveries.models import Delivery, DeliveryStatus
+
+    deliveries = Delivery.objects.filter(courier=user).select_related(
+        "order__buyer", "order__farmer"
+    )
+    active = deliveries.filter(
+        status__in=[DeliveryStatus.DISIAPKAN.value, DeliveryStatus.DIKIRIM.value]
+    )
+    late = [delivery for delivery in active if delivery.sla_is_late]
+
+    recent = [
+        {
+            "title": f"Pengiriman {delivery.order.order_number}",
+            "meta": (
+                f"{delivery.order.farmer.get_username()} → "
+                f"{delivery.order.buyer.get_username()} · "
+                f"{delivery.get_status_display()}"
+            ),
+            "badge": "Terlambat" if delivery.sla_is_late else "Sesuai SLA",
+            "badge_class": (
+                "text-bg-danger" if delivery.sla_is_late else "text-bg-success"
+            ),
+            "url": reverse("deliveries:detail", args=[delivery.pk]),
+        }
+        for delivery in deliveries.order_by("-created_at")[:5]
+    ]
+
+    return {
+        "stats": [
+            {"icon": "truck", "label": "Pengiriman aktif", "value": active.count(), "hint": "sedang ditangani"},
+            {"icon": "package", "label": "Siap diantar", "value": deliveries.filter(status=DeliveryStatus.DISIAPKAN.value).count(), "hint": "belum dikirim"},
+            {"icon": "arrow-right", "label": "Sedang dikirim", "value": deliveries.filter(status=DeliveryStatus.DIKIRIM.value).count(), "hint": "di jalan"},
+            {"icon": "alert-triangle", "label": "Terlambat", "value": len(late), "hint": "perlu tindakan"},
+        ],
+        "actions": [
+            {"label": "Pengiriman saya", "url": reverse("deliveries:list"), "icon": "truck", "style": "success"},
+            {"label": "Riwayat insiden", "url": reverse("incidents:list"), "icon": "alert-triangle", "style": "outline"},
+        ],
+        "recent_title": "Tugas pengiriman terbaru",
+        "recent": recent,
+        "recent_url": reverse("deliveries:list"),
+        "recent_empty": "Belum ada pengiriman yang ditugaskan. Paket akan muncul otomatis setelah produk lolos QC.",
+        "chart": _curve_chart(
+            deliveries,
+            "created_at",
+            "Pengiriman ditugaskan",
+            "Paket yang masuk ke akun Anda dalam tujuh hari terakhir.",
+            unit="pengiriman",
+        ),
+    }
+
+
 def _dashboard_data(user):
     builders = {
         Role.FARMER.value: _farmer_dashboard,
@@ -646,6 +699,7 @@ def _dashboard_data(user):
         Role.QC.value: _qc_dashboard,
         Role.MENTOR.value: _mentor_dashboard,
         Role.BANK.value: _bank_dashboard,
+        Role.COURIER.value: _courier_dashboard,
         Role.ADMIN.value: _admin_dashboard,
     }
     builder = builders.get(user.role, _farmer_dashboard)

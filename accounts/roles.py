@@ -29,6 +29,7 @@ class Role(models.TextChoices):
     QC = "qc", "Petugas Quality Control"
     MENTOR = "mentor", "Mentor"
     BANK = "bank", "Bank / Mitra Pembiayaan"
+    COURIER = "courier", "Kurir"
     ADMIN = "admin", "Administrator"
 
 
@@ -201,6 +202,34 @@ ROLE_DASHBOARDS = {
             },
         ],
     },
+    Role.COURIER.value: {
+        "label": "Dashboard Kurir",
+        "subtitle": "Tugas pengiriman simulasi yang ditugaskan kepada Anda.",
+        "description": (
+            "Paket yang sudah lolos QC otomatis masuk ke akun kurir. Tandai saat "
+            "paket mulai diantar dan pantau batas SLA pengiriman simulasi."
+        ),
+        "focus_areas": [
+            {
+                "title": "Pengiriman saya",
+                "body": "Daftar paket yang ditugaskan setelah produk lolos QC.",
+                "url": reverse_lazy("deliveries:list"),
+                "icon": "truck",
+            },
+            {
+                "title": "Batas SLA",
+                "body": "Pantau sisa waktu pengiriman simulasi dan status keterlambatan.",
+                "url": reverse_lazy("deliveries:list"),
+                "icon": "calendar",
+            },
+            {
+                "title": "Riwayat insiden",
+                "body": "Lihat pengingat keterlambatan yang melibatkan tugas Anda.",
+                "url": reverse_lazy("incidents:list"),
+                "icon": "alert-triangle",
+            },
+        ],
+    },
     Role.ADMIN.value: {
         "label": "Dashboard Administrator",
         "subtitle": "Pengelolaan seluruh aktivitas platform.",
@@ -297,6 +326,15 @@ DEMO_ROLE_ACCOUNTS = {
         "input_label": "Username / Email mitra",
         "placeholder": "contoh: bank1",
         "hint": "Pantau performa usaha dan indikator pembiayaan.",
+    },
+    Role.COURIER.value: {
+        "role": Role.COURIER.value,
+        "username": "kurir1",
+        "label": "Kurir",
+        "icon": "truck",
+        "input_label": "ID Kurir",
+        "placeholder": "contoh: kurir1",
+        "hint": "Antar paket yang sudah lolos QC dan tandai saat mulai dikirim.",
     },
 }
 
@@ -411,6 +449,19 @@ ROLE_GUIDES = {
             "Pilih petani untuk melihat detail performa dan riwayat pesanan.",
             "Perhatikan komposisi skor: pemenuhan, kualitas, aset, pendampingan, dan pembayaran simulasi.",
             "Ingat: indikator ini bukan keputusan kredit resmi.",
+        ],
+    },
+    Role.COURIER.value: {
+        "icon": "truck",
+        "label": Role.COURIER.label,
+        "demo_username": "kurir1",
+        "is_amber": False,
+        "summary": "Antar paket simulasi yang sudah lolos QC dan tandai saat mulai dikirim.",
+        "steps": [
+            "Buka <strong>Pengiriman Saya</strong> untuk melihat paket yang otomatis ditugaskan.",
+            "Periksa alamat tujuan, petani, pembeli, dan batas SLA pengiriman simulasi.",
+            "Tandai <strong>Sedang dikirim</strong> saat paket mulai diantar.",
+            "Pembeli akan mengonfirmasi penerimaan; keterlambatan tercatat di Riwayat Insiden.",
         ],
     },
     Role.ADMIN.value: {

@@ -578,11 +578,11 @@ Pengunjung yang belum punya akun mengikuti alur berikut di antarmuka:
 4. Isi username, email, nama, dan password (minimal 8 karakter) di `/accounts/daftar/`.
 5. Setelah berhasil, masuk melalui `/accounts/login/`.
 
-Peran **QC, Mentor, Bank/Mitra Pembiayaan, dan Administrator** tidak tersedia untuk pendaftaran mandiri karena memerlukan penetapan hak akses oleh administrator.
+Peran **QC, Mentor, Bank/Mitra Pembiayaan, Kurir, dan Administrator** tidak tersedia untuk pendaftaran mandiri karena memerlukan penetapan hak akses oleh administrator.
 
 ### Akun uji internal (opsional)
 
-Untuk keperluan pengujian peran internal, tujuh akun dapat dibuat atau diperbaiki dengan perintah berikut. Perintah ini aman dijalankan berulang kali (idempoten) dan **selalu menyetel ulang password ke `password123`**:
+Untuk keperluan pengujian peran internal, delapan akun dapat dibuat atau diperbaiki dengan perintah berikut. Perintah ini aman dijalankan berulang kali (idempoten) dan **selalu menyetel ulang password ke `password123`**:
 
 ```bash
 python manage.py seed_demo_users
@@ -603,6 +603,7 @@ python manage.py seed_demo_users --check
 | `qc1` | Petugas Quality Control |
 | `mentor1` | Mentor |
 | `bank1` | Bank / Mitra Pembiayaan |
+| `kurir1` | Kurir |
 
 > Akun uji ini tidak ditampilkan pada panduan maupun halaman masuk pengguna.
 
@@ -614,7 +615,7 @@ Setelah akun uji dibuat, isi data contoh agar dashboard tiap peran tidak kosong:
 python manage.py seed_demo_data
 ```
 
-Perintah ini membuat 4 produk petani, 5 pesanan dengan status berbeda, pemeriksaan QC, 2 pengiriman, 4 aset, 2 pendampingan, serta indikator performa untuk `petani1`. Aman dijalankan berulang kali karena memakai penanda tetap.
+Perintah ini membuat 4 produk petani, 6 pesanan dengan status berbeda, pemeriksaan QC, 2 pengiriman, 4 aset, 3 pendampingan, serta indikator performa untuk `petani1`. Aman dijalankan berulang kali karena memakai penanda tetap.
 
 Untuk membersihkan seluruh data demo sebelum memakai data sungguhan:
 

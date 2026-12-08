@@ -6,10 +6,15 @@
 {% block content %}
 <div class="page-header">
   <div class="page-header-title">
-    <h1 class="h3 mb-1">Pengiriman</h1>
+    <h1 class="h3 mb-1">{% if is_courier %}Pengiriman Saya{% else %}Pengiriman{% endif %}</h1>
     <p class="small text-muted mb-0">
+      {% if is_courier %}
+      Paket yang otomatis ditugaskan kepada Anda setelah produk lolos QC.
+      Tandai <strong>Sedang dikirim</strong> saat paket mulai diantar.
+      {% else %}
       Pantau status pengiriman simulasi 3PL pesanan Anda. Belum terhubung ke layanan
       seperti JNE, SiCepat, atau Anteraja.
+      {% endif %}
     </p>
   </div>
 </div>
@@ -62,7 +67,7 @@
             <td data-label="No. Pesanan">{{ delivery.order.order_number }}</td>
             <td data-label="Petani">{{ delivery.order.farmer.username }}</td>
             <td data-label="Pembeli">{{ delivery.order.buyer.username }}</td>
-            <td data-label="Kurir">{{ delivery.courier_name }}</td>
+            <td data-label="Kurir">{{ delivery.courier_display }}</td>
             <td data-label="Status">
               {{ delivery.get_status_display|nt_chip|safe }}
               {% if delivery.sla_is_late %}

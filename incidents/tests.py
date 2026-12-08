@@ -209,6 +209,45 @@ class IncidentTestCase(TestCase):
         case.refresh_from_db()
         self.assertEqual(case.status, IncidentStatus.RESOLVED.value)
 
+    def test_courier_late_belongs_to_courier_account_then_buyer_confirms(self):
+        courier = CustomUser.objects.create_user(
+            username="kurir", password="rahasia123", role=Role.COURIER.value
+        )
+        order = self.make_order(
+            status=OrderStatus.SIAP_DIKIRIM.value,
+            order_type=OrderType.SURPLUS.value,
+            payment_status=PaymentStatus.LUNAS.value,
+        )
+        Delivery.objects.create(
+            order=order,
+            courier=courier,
+            courier_name="kurir",
+            status=DeliveryStatus.DISIAPKAN.value,
+            sla_started_at=timezone.now() - timedelta(hours=3),
+            sla_minutes=60,
+        )
+
+        sync_cases(courier)
+        case = self.case_for(order, IncidentKind.COURIER_LATE.value)
+        self.assertEqual(case.status, IncidentStatus.OPEN.value)
+        self.assertEqual(case.offender_user, courier)
+        self.assertEqual(case.victim_user, self.buyer)
+        self.assertIn(case, active_incidents(courier))
+        self.assertIn(case, active_incidents(self.buyer))
+
+        self.client.force_login(courier)
+        response = self.client.post(reverse("incidents:claim", args=[case.pk]))
+        self.assertRedirects(response, reverse("incidents:list"))
+        case.refresh_from_db()
+        self.assertEqual(case.status, IncidentStatus.WAITING.value)
+
+        self.client.force_login(self.buyer)
+        response = self.client.post(reverse("incidents:confirm", args=[case.pk]))
+        self.assertRedirects(response, reverse("incidents:list"))
+        case.refresh_from_db()
+        self.assertEqual(case.status, IncidentStatus.RESOLVED.value)
+        self.assertEqual(case.confirmed_by, self.buyer)
+
     def test_qc_rejected_visible_to_farmer_and_buyer(self):
         order = self.make_order(status=OrderStatus.QC_DITOLAK.value)
 

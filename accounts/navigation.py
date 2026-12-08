@@ -142,6 +142,18 @@ ROLE_FEATURE_MENUS = {
             _item("BANKKU", "bankku:dashboard", "landmark", ("bankku:dashboard",)),
         ),
     },
+    Role.COURIER.value: {
+        "label": "Fitur Kurir",
+        "items": (
+            _item(
+                "Pengiriman Saya",
+                "deliveries:list",
+                "truck",
+                ("deliveries:*",),
+            ),
+            _item("Riwayat Insiden", "incidents:list", "alert-triangle", ("incidents:*",)),
+        ),
+    },
     Role.ADMIN.value: {
         "label": "Fitur Administrator",
         "items": (
