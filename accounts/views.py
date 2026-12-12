@@ -20,6 +20,7 @@ from django.views.decorators.http import require_http_methods
 from .forms import NusaTaniAuthenticationForm, ProfileForm, RegistrationForm
 from .roles import (
     DEMO_ROLE_ACCOUNTS,
+    LOGIN_VISIBLE_ROLES,
     ROLE_DASHBOARDS,
     ROLE_GUIDES,
     SELF_REGISTER_ROLES,
@@ -61,25 +62,27 @@ class NusaTaniLoginView(LoginView):
             or ""
         ).strip()
 
-        if requested_role not in DEMO_ROLE_ACCOUNTS:
+        visible_demo_roles = [
+            config
+            for config in DEMO_ROLE_ACCOUNTS.values()
+            if config["role"] in LOGIN_VISIBLE_ROLES
+        ]
+
+        if requested_role not in LOGIN_VISIBLE_ROLES:
             requested_role = next(
                 (
                     config["role"]
-                    for config in DEMO_ROLE_ACCOUNTS.values()
+                    for config in visible_demo_roles
                     if config["username"].lower() == username.lower()
                 ),
-                Role.FARMER.value,
+                visible_demo_roles[0]["role"] if visible_demo_roles else Role.FARMER.value,
             )
 
-        all_demo_roles = [c for c in DEMO_ROLE_ACCOUNTS.values() if c["role"] != Role.ADMIN.value]
-        context["demo_roles"] = all_demo_roles
+        context["demo_roles"] = visible_demo_roles
         context["selected_role"] = requested_role
-        if requested_role in DEMO_ROLE_ACCOUNTS and requested_role != Role.ADMIN.value:
-            context["selected_role_config"] = DEMO_ROLE_ACCOUNTS[requested_role]
-        elif all_demo_roles:
-            context["selected_role_config"] = all_demo_roles[0]
-        else:
-            context["selected_role_config"] = None
+        context["selected_role_config"] = DEMO_ROLE_ACCOUNTS.get(requested_role)
+        if context["selected_role_config"] is None and visible_demo_roles:
+            context["selected_role_config"] = visible_demo_roles[0]
         context["demo_login_enabled"] = getattr(settings, "DEMO_LOGIN_ENABLED", False)
         return context
 
@@ -110,8 +113,9 @@ class NusaTaniLogoutView(LogoutView):
 def demo_login(request):
     """Masuk cepat sebagai akun demo yang dipilih dari halaman login.
 
-    Endpoint ini sengaja hanya menerima enam role demo publik. Administrator
-    tidak termasuk agar tidak bisa diakses lewat tombol demo.
+    Endpoint ini hanya menerima role yang tampil di halaman login
+    (``LOGIN_VISIBLE_ROLES``). QC, Mentor, Kurir, dan Administrator tidak
+    termasuk karena merupakan peran internal.
     """
     from django.contrib.auth import get_user_model, login
 
@@ -120,7 +124,7 @@ def demo_login(request):
 
     role = (request.POST.get("role") or request.GET.get("role") or "").strip()
     config = DEMO_ROLE_ACCOUNTS.get(role)
-    if config is None or config["role"] == Role.ADMIN.value:
+    if config is None or config["role"] not in LOGIN_VISIBLE_ROLES:
         messages.error(request, "Peran demo tidak dikenal. Pilih salah satu role yang tersedia.")
         return redirect("accounts:login")
 

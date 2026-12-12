@@ -178,6 +178,57 @@ class QualityControlTests(TestCase):
         response = self.client.get(reverse("quality_control:queue"))
         self.assertEqual(response.status_code, 403)
 
+    def test_farmer_qc_page_shows_only_own_inspections(self):
+        own = self.make_order(status=OrderStatus.MENUNGGU_QC.value)
+        self.make_inspection(own.items.first())
+
+        other_farmer = User.objects.create_user(
+            username="petanilain", password="password123", role="farmer"
+        )
+        other_product = Product.objects.create(
+            farmer=other_farmer,
+            variety=self.product.variety,
+            name="Selada Petani Lain",
+            price=Decimal("20000"),
+        )
+        other_order = Order.objects.create(
+            buyer=self.buyer,
+            farmer=other_farmer,
+            order_type="preorder",
+            status=OrderStatus.MENUNGGU_QC.value,
+            needed_by=timezone.localdate() + timedelta(days=5),
+        )
+        other_item = OrderItem.objects.create(
+            order=other_order,
+            product=other_product,
+            quantity=1,
+            unit_price=other_product.price,
+        )
+        PaymentRecord.objects.create(order=other_order)
+        QualityInspection.objects.create(order_item=other_item, result=QcStatus.LOLOS.value)
+
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.get(reverse("quality_control:my_inspections"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, own.order_number)
+        self.assertNotContains(response, other_order.order_number)
+        self.assertNotContains(response, "Selada Petani Lain")
+
+    def test_farmer_qc_page_has_no_decision_controls(self):
+        order = self.make_order(status=OrderStatus.MENUNGGU_QC.value)
+        inspection = self.make_inspection(order.items.first())
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.get(reverse("quality_control:my_inspections"))
+        self.assertContains(response, order.order_number)
+        self.assertNotContains(
+            response, reverse("quality_control:inspect", args=[inspection.pk])
+        )
+
+    def test_qc_role_cannot_open_farmer_qc_page(self):
+        self.client.login(username="qcuJI", password="password123")
+        response = self.client.get(reverse("quality_control:my_inspections"))
+        self.assertEqual(response.status_code, 403)
+
     def test_queue_search_and_status_filter(self):
         order = self.make_order(status=OrderStatus.MENUNGGU_QC.value)
         inspection = self.make_inspection(order.items.first())

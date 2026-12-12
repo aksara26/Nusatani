@@ -102,7 +102,12 @@ class DemoLoginTests(TestCase):
         )
         self.assertEqual(Asset.objects.filter(owner__username="petani1").count(), 4)
         self.assertEqual(
-            Mentorship.objects.filter(mentor__username="mentor1").count(), 3
+            Mentorship.objects.filter(mentor__username="mentor1").count(), 4
+        )
+        self.assertTrue(
+            Mentorship.objects.filter(
+                mentor__username="mentor1", farmer__username="petani1", status="diajukan"
+            ).exists()
         )
         self.assertTrue(
             FarmerPerformance.objects.filter(farmer__username="petani1").exists()
@@ -566,6 +571,22 @@ class ProductionHardeningTests(TestCase):
         response = self.client.get(reverse("accounts:login"))
         self.assertContains(response, "atau masuk cepat")
         self.assertContains(response, 'id="demoRoleInput"')
+
+    def test_login_page_only_offers_public_roles(self):
+        response = self.client.get(reverse("accounts:login"))
+        roles = [config["role"] for config in response.context["demo_roles"]]
+        self.assertEqual(roles, ["farmer", "horeca", "consumer", "bank"])
+        self.assertNotContains(response, 'name="role" value="qc"')
+        self.assertNotContains(response, 'name="role" value="mentor"')
+        self.assertNotContains(response, 'name="role" value="courier"')
+
+    def test_demo_login_rejects_internal_role(self):
+        call_command("seed_demo_users", verbosity=0)
+        response = self.client.post(
+            reverse("accounts:demo_login"), {"role": "qc"}
+        )
+        self.assertRedirects(response, reverse("accounts:login"))
+        self.assertNotIn("_auth_user_id", self.client.session)
 
     @override_settings(DEMO_SEED_ALLOWED=False)
     def test_seed_commands_blocked_when_not_allowed(self):

@@ -73,9 +73,54 @@ class ActivityForm(forms.ModelForm):
             "evaluation": "Jika diisi, catatan ini juga disimpan sebagai evaluasi pendampingan.",
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, allow_evaluation=True, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["activity_date"].input_formats = [
+            DATETIME_FORMAT,
+            "%Y-%m-%d %H:%M:%S",
+            "%Y-%m-%d %H:%M",
+        ]
+        if not allow_evaluation:
+            self.fields.pop("evaluation")
+        _apply_bootstrap_styles(self)
+
+
+class MentorshipRequestForm(forms.ModelForm):
+    """Form pengajuan jadwal/konsultasi dari petani ke mentor.
+
+    Petani hanya mengusulkan materi dan waktu; status dan jadwal final tetap
+    ditentukan mentor lewat halaman pendampingan.
+    """
+
+    class Meta:
+        model = Mentorship
+        fields = ("mentor", "topic", "description", "scheduled_at")
+        widgets = {
+            "topic": forms.TextInput(
+                attrs={"placeholder": "Contoh: Konsultasi hama pada microgreens"}
+            ),
+            "description": forms.Textarea(
+                attrs={
+                    "rows": 4,
+                    "placeholder": "Ceritakan kendala atau topik yang ingin didiskusikan.",
+                }
+            ),
+            "scheduled_at": forms.DateTimeInput(
+                attrs={"type": "datetime-local"},
+                format=DATETIME_FORMAT,
+            ),
+        }
+        labels = {
+            "mentor": "Mentor",
+            "topic": "Topik konsultasi",
+            "description": "Detail kendala",
+            "scheduled_at": "Usulan jadwal",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["mentor"].queryset = User.objects.filter(role=Role.MENTOR.value)
+        self.fields["scheduled_at"].input_formats = [
             DATETIME_FORMAT,
             "%Y-%m-%d %H:%M:%S",
             "%Y-%m-%d %H:%M",

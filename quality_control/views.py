@@ -99,6 +99,50 @@ def inspect(request, pk):
 
 
 @role_required(Role.FARMER.value)
+def my_inspections(request):
+    """Status QC untuk barang milik petani yang sedang login.
+
+    Halaman ini hanya menampilkan hasil pemeriksaan. Keputusan lolos atau
+    tolak tetap menjadi kewenangan petugas QC.
+    """
+    base = QualityInspection.objects.select_related(
+        "order_item__product",
+        "order_item__order",
+        "inspector",
+    ).filter(order_item__order__farmer=request.user)
+
+    pending_count = base.filter(
+        result__in=[QcStatus.MENUNGGU.value, QcStatus.DIPERIKSA.value]
+    ).count()
+
+    inspections = base
+    query = request.GET.get("q", "").strip()
+    if query:
+        inspections = inspections.filter(
+            Q(order_item__product__name__icontains=query)
+            | Q(order_item__order__order_number__icontains=query)
+        )
+
+    status_filter = request.GET.get("status", "").strip()
+    if status_filter not in {choice.value for choice in QcStatus}:
+        status_filter = ""
+    else:
+        inspections = inspections.filter(result=status_filter)
+
+    return render(
+        request,
+        "quality_control/my_inspections.html",
+        {
+            "inspections": inspections,
+            "query": query,
+            "status_filter": status_filter,
+            "status_choices": [(choice.value, choice.label) for choice in QcStatus],
+            "pending_count": pending_count,
+        },
+    )
+
+
+@role_required(Role.FARMER.value)
 def submit_to_qc(request, pk):
     order = get_object_or_404(Order, pk=pk)
     if order.farmer_id != request.user.pk and not request.user.is_superuser:

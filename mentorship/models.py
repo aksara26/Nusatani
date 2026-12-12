@@ -8,6 +8,7 @@ from accounts.roles import Role
 
 
 class MentorshipStatus(models.TextChoices):
+    DIAJUKAN = "diajukan", "Diajukan"
     DIJADWALKAN = "dijadwalkan", "Dijadwalkan"
     SELESAI = "selesai", "Selesai"
     DIBATALKAN = "dibatalkan", "Dibatalkan"
@@ -52,10 +53,15 @@ class Mentorship(models.Model):
     @property
     def status_badge_class(self):
         return {
+            MentorshipStatus.DIAJUKAN.value: "text-bg-warning",
             MentorshipStatus.DIJADWALKAN.value: "text-bg-info",
             MentorshipStatus.SELESAI.value: "text-bg-success",
             MentorshipStatus.DIBATALKAN.value: "text-bg-danger",
         }.get(self.status, "text-bg-secondary")
+
+    @property
+    def is_requested(self):
+        return self.status == MentorshipStatus.DIAJUKAN.value
 
     @property
     def latest_activity(self):

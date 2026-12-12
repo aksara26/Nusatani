@@ -88,14 +88,14 @@ class MentorshipTests(TestCase):
         self.assertContains(response, "Materi petani satu")
         self.assertContains(response, "Materi petani dua")
 
-    def test_activity_is_recorded_and_updates_evaluation(self):
+    def test_farmer_message_does_not_change_evaluation(self):
         mentorship = self.create_mentorship()
         self.client.login(username="petaniuji", password="password123")
         response = self.client.post(
             reverse("mentorship:activity_create", args=[mentorship.pk]),
             {
                 "activity_date": self.scheduled_at(),
-                "description": "Praktik panen berhasil dilakukan.",
+                "description": "Saya kirim foto rak setelah perlite ditambahkan.",
                 "evaluation": "Hasil panen sesuai standar.",
             },
         )
@@ -103,13 +103,87 @@ class MentorshipTests(TestCase):
 
         activity = MentorshipActivity.objects.get(mentorship=mentorship)
         self.assertEqual(activity.author, self.farmer)
-        self.assertEqual(activity.description, "Praktik panen berhasil dilakukan.")
+        self.assertEqual(activity.description, "Saya kirim foto rak setelah perlite ditambahkan.")
+        self.assertEqual(activity.evaluation, "")
         mentorship.refresh_from_db()
-        self.assertEqual(mentorship.evaluation, "Hasil panen sesuai standar.")
+        self.assertEqual(mentorship.evaluation, "")
 
         detail = self.client.get(reverse("mentorship:detail", args=[mentorship.pk]))
-        self.assertContains(detail, "Praktik panen berhasil dilakukan.")
-        self.assertContains(detail, "Hasil panen sesuai standar.")
+        self.assertContains(detail, "Saya kirim foto rak setelah perlite ditambahkan.")
+
+    def test_mentor_activity_updates_evaluation(self):
+        mentorship = self.create_mentorship()
+        self.client.login(username="mentoruji", password="password123")
+        response = self.client.post(
+            reverse("mentorship:activity_create", args=[mentorship.pk]),
+            {
+                "activity_date": self.scheduled_at(),
+                "description": "Praktik panen selesai dilakukan.",
+                "evaluation": "Hasil panen konsisten.",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        mentorship.refresh_from_db()
+        self.assertEqual(mentorship.evaluation, "Hasil panen konsisten.")
+
+    def test_farmer_can_request_consultation(self):
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.post(
+            reverse("mentorship:request"),
+            {
+                "mentor": self.mentor.pk,
+                "topic": "Konsultasi bercak putih",
+                "description": "Muncul bercak putih pada sawi.",
+                "scheduled_at": self.scheduled_at(),
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        mentorship = Mentorship.objects.get(topic="Konsultasi bercak putih")
+        self.assertEqual(mentorship.farmer, self.farmer)
+        self.assertEqual(mentorship.mentor, self.mentor)
+        self.assertEqual(mentorship.status, MentorshipStatus.DIAJUKAN.value)
+
+    def test_farmer_cannot_change_mentorship_status(self):
+        mentorship = self.create_mentorship()
+        self.client.login(username="petaniuji", password="password123")
+        response = self.client.post(
+            reverse("mentorship:update", args=[mentorship.pk]),
+            {
+                "farmer": self.farmer.pk,
+                "topic": mentorship.topic,
+                "scheduled_at": self.scheduled_at(),
+                "status": MentorshipStatus.SELESAI.value,
+            },
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            Mentorship.objects.get(pk=mentorship.pk).status,
+            MentorshipStatus.DIJADWALKAN.value,
+        )
+
+    def test_mentor_can_schedule_requested_mentorship(self):
+        requested = Mentorship.objects.create(
+            farmer=self.farmer,
+            mentor=self.mentor,
+            topic="Konsultasi kelembapan",
+            description="Kendala kelembapan rak.",
+            scheduled_at=timezone.now() + timedelta(days=3),
+            status=MentorshipStatus.DIAJUKAN.value,
+        )
+        self.client.login(username="mentoruji", password="password123")
+        response = self.client.post(
+            reverse("mentorship:update", args=[requested.pk]),
+            {
+                "farmer": self.farmer.pk,
+                "topic": requested.topic,
+                "description": requested.description,
+                "scheduled_at": self.scheduled_at(),
+                "status": MentorshipStatus.DIJADWALKAN.value,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        requested.refresh_from_db()
+        self.assertEqual(requested.status, MentorshipStatus.DIJADWALKAN.value)
 
     def test_unrelated_user_cannot_view_mentorship_detail(self):
         mentorship = self.create_mentorship()

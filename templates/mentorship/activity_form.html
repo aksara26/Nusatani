@@ -1,16 +1,23 @@
 {% extends "base.html" %}
 
-{% block title %}Tambah Kegiatan — NusaTani{% endblock %}
+{% block title %}{% if can_manage %}Tambah Kegiatan{% else %}Kirim Pesan{% endif %} — NusaTani{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-12 col-lg-8">
     <div class="card">
       <div class="card-body">
-        <h1 class="h4 mb-1">Tambah Kegiatan</h1>
+        <h1 class="h4 mb-1">{% if can_manage %}Tambah Kegiatan{% else %}Kirim Pesan{% endif %}</h1>
         <p class="small text-muted mb-4">
           Pendampingan: <strong>{{ mentorship.topic }}</strong> · petani {{ mentorship.farmer.username }}
         </p>
+
+        {% if not can_manage %}
+        <div class="alert alert-info small" role="status">
+          Pesan Anda masuk ke riwayat percakapan. Status dan jadwal pendampingan hanya
+          dapat diubah oleh mentor.
+        </div>
+        {% endif %}
 
         {% if form.non_field_errors %}
         <div class="alert alert-danger" role="alert">
@@ -20,13 +27,15 @@
         {% endif %}
 
         <form method="post" novalidate
-              data-confirm="Simpan catatan kegiatan pendampingan ini?"
-              data-confirm-title="Simpan kegiatan"
-              data-confirm-ok="Ya, simpan">
+              data-confirm="{% if can_manage %}Simpan catatan kegiatan pendampingan ini?{% else %}Kirim pesan ini ke mentor?{% endif %}"
+              data-confirm-title="{% if can_manage %}Simpan kegiatan{% else %}Kirim pesan{% endif %}"
+              data-confirm-ok="Ya, kirim">
           {% csrf_token %}
           {% for field in form %}
           <div class="form-group mb-3">
-            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+            <label for="{{ field.id_for_label }}" class="form-label">
+              {% if not can_manage and field.name == 'description' %}Pesan Anda{% else %}{{ field.label }}{% endif %}
+            </label>
             {{ field }}
             {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
             {% for error in field.errors %}
@@ -36,7 +45,7 @@
           {% endfor %}
 
           <div class="d-flex flex-wrap gap-2 mt-4">
-            <button type="submit" class="btn btn-primary">Simpan kegiatan</button>
+            <button type="submit" class="btn btn-primary">{% if can_manage %}Simpan kegiatan{% else %}Kirim pesan{% endif %}</button>
             <a class="btn btn-outline-primary" href="{% url 'mentorship:detail' mentorship.pk %}">Batal</a>
           </div>
         </form>

@@ -8,8 +8,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from accounts.roles import Role
 from accounts.views import role_required
 
-from .forms import ActivityForm, MentorshipForm
-from .models import Mentorship
+from .forms import ActivityForm, MentorshipForm, MentorshipRequestForm
+from .models import Mentorship, MentorshipStatus
 
 
 def _visible_mentorships(request):
@@ -49,6 +49,26 @@ def mentorship_list(request):
         "mentorship/mentorship_list.html",
         {"mentorships": list(_visible_mentorships(request))},
     )
+
+
+@role_required(Role.FARMER.value)
+def mentorship_request(request):
+    """Petani mengajukan jadwal/konsultasi; mentor yang menentukan jadwal final."""
+    if request.method == "POST":
+        form = MentorshipRequestForm(request.POST)
+        if form.is_valid():
+            mentorship = form.save(commit=False)
+            mentorship.farmer = request.user
+            mentorship.status = MentorshipStatus.DIAJUKAN.value
+            mentorship.save()
+            messages.success(
+                request,
+                "Pengajuan konsultasi terkirim. Mentor akan menjadwalkan sesi Anda.",
+            )
+            return redirect("mentorship:detail", pk=mentorship.pk)
+    else:
+        form = MentorshipRequestForm()
+    return render(request, "mentorship/mentorship_request.html", {"form": form})
 
 
 @role_required(Role.MENTOR.value)
@@ -110,22 +130,23 @@ def mentorship_detail(request, pk):
 @role_required(Role.FARMER.value, Role.MENTOR.value)
 def activity_create(request, pk):
     mentorship = _viewable_mentorship(request, pk)
+    can_manage = request.user.is_superuser or mentorship.mentor_id == request.user.pk
     if request.method == "POST":
-        form = ActivityForm(request.POST)
+        form = ActivityForm(request.POST, allow_evaluation=can_manage)
         if form.is_valid():
             activity = form.save(commit=False)
             activity.mentorship = mentorship
             activity.author = request.user
             activity.save()
-            if activity.evaluation.strip():
+            if can_manage and activity.evaluation.strip():
                 mentorship.evaluation = activity.evaluation
                 mentorship.save(update_fields=["evaluation", "updated_at"])
             messages.success(request, "Kegiatan pendampingan berhasil dicatat.")
             return redirect("mentorship:detail", pk=mentorship.pk)
     else:
-        form = ActivityForm()
+        form = ActivityForm(allow_evaluation=can_manage)
     return render(
         request,
         "mentorship/activity_form.html",
-        {"form": form, "mentorship": mentorship},
+        {"form": form, "mentorship": mentorship, "can_manage": can_manage},
     )

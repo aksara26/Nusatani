@@ -409,6 +409,34 @@ class Command(BaseCommand):
             defaults={
                 "author": mentor,
                 "evaluation": "Media tanam perlu ditambah perlite.",
+                "activity_date": timezone.now() - timedelta(days=1, hours=3),
+            },
+        )
+        MentorshipActivity.objects.update_or_create(
+            mentorship=active,
+            description="Baik Mentor, saya tambahkan perlite minggu ini. Setelah itu saya ukur kelembapan lagi.",
+            defaults={
+                "author": petani,
+                "evaluation": "",
+                "activity_date": timezone.now() - timedelta(hours=20),
+            },
+        )
+        MentorshipActivity.objects.update_or_create(
+            mentorship=active,
+            description="Bagus. Kirim foto rak setelah perlite ditambahkan, saya cek jarak lampunya.",
+            defaults={
+                "author": mentor,
+                "evaluation": "",
+                "activity_date": timezone.now() - timedelta(hours=18),
+            },
+        )
+        MentorshipActivity.objects.update_or_create(
+            mentorship=active,
+            description="Siap Mentor, sore ini saya kirim. Terima kasih.",
+            defaults={
+                "author": petani,
+                "evaluation": "",
+                "activity_date": timezone.now() - timedelta(hours=16),
             },
         )
 
@@ -446,6 +474,42 @@ class Command(BaseCommand):
             mentorship=missed,
             description="Sesi belum terlaksana; mentor perlu menjadwalkan ulang.",
             defaults={"author": mentor, "evaluation": ""},
+        )
+
+        requested, _ = Mentorship.objects.update_or_create(
+            farmer=petani,
+            mentor=mentor,
+            topic="Konsultasi bercak putih pada microgreens",
+            defaults={
+                "description": (
+                    "Sejak dua hari terakhir muncul bercak putih di daun sawi. "
+                    "Saya ingin konsultasi penanganan dan pengaturan kelembapan."
+                ),
+                "scheduled_at": timezone.now() + timedelta(days=3, hours=10),
+                "status": MentorshipStatus.DIAJUKAN.value,
+                "evaluation": "",
+            },
+        )
+        MentorshipActivity.objects.update_or_create(
+            mentorship=requested,
+            description=(
+                "Halo Mentor, saya ingin mengajukan konsultasi soal bercak putih "
+                "pada sawi. Apakah bisa minggu ini?"
+            ),
+            defaults={
+                "author": petani,
+                "evaluation": "",
+                "activity_date": timezone.now() - timedelta(hours=6),
+            },
+        )
+        MentorshipActivity.objects.update_or_create(
+            mentorship=requested,
+            description="Halo, pengajuanmu sudah saya terima. Saya cek jadwal dulu, ya.",
+            defaults={
+                "author": mentor,
+                "evaluation": "",
+                "activity_date": timezone.now() - timedelta(hours=4),
+            },
         )
 
     def _seed_performance(self, petani):

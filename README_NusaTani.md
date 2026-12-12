@@ -185,6 +185,10 @@ Status QC:
 - Lolos QC.
 - Tidak lolos QC.
 
+Petani melihat status QC produknya lewat menu **Qualityku** (`/qc/saya/`).
+Halaman itu hanya menampilkan hasil pemeriksaan; keputusan lolos atau tolak
+tetap dilakukan petugas QC agar penilaian tetap independen.
+
 ### 4.4 Asetku
 
 Fitur pencatatan aset usaha petani.
@@ -208,6 +212,11 @@ Informasi:
 - Jadwal pendampingan.
 - Catatan evaluasi.
 - Riwayat kegiatan.
+
+Petani membuka **Mentorku** untuk mengajukan jadwal atau konsultasi. Pengajuan
+masuk dengan status **Diajukan**; petani dapat mengirim pesan pada riwayat
+percakapan, tetapi status, jadwal final, dan catatan evaluasi hanya dapat diubah
+oleh mentor.
 
 ### 4.6 BANKKU
 
@@ -605,7 +614,9 @@ python manage.py seed_demo_users --check
 | `bank1` | Bank / Mitra Pembiayaan |
 | `kurir1` | Kurir |
 
-> Akun uji ini tidak ditampilkan pada panduan maupun halaman masuk pengguna.
+> Akun uji ini tidak ditampilkan pada panduan. Kartu login cepat hanya tersedia
+> untuk Petani, HOREKA, Konsumen, dan Bank. QC, Mentor, dan Kurir adalah peran
+> internal: masuk lewat formulir biasa dengan username dan kata sandi.
 
 ### Data demo untuk pengecekan desain
 

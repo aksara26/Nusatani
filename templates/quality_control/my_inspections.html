@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load dashboard_icons %}
+
+{% block title %}Qualityku — Status QC Produk Saya — NusaTani{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1 class="h3 mb-1">Qualityku — Status QC Produk Saya</h1>
+    <p class="small text-muted mb-0">
+      Pantau produk Anda yang sedang atau sudah diperiksa Quality Control sebelum dikirim.
+      Keputusan lolos atau tolak dilakukan petugas QC.
+    </p>
+  </div>
+  <div class="page-header-actions">
+    <span class="chip chip--menunggu">{{ pending_count }} menunggu QC</span>
+  </div>
+</div>
+
+<form class="card mb-4" method="get" role="search" aria-label="Cari dan filter status QC produk saya">
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-md">
+        <label class="form-label small fw-semibold" for="qcSearch">Cari</label>
+        <input class="form-control" type="search" id="qcSearch" name="q"
+               value="{{ query }}" placeholder="Nama produk atau no. pesanan">
+      </div>
+      <div class="col-12 col-md-auto">
+        <label class="form-label small fw-semibold" for="qcStatus">Status QC</label>
+        <select class="form-select" id="qcStatus" name="status">
+          <option value="">Semua status</option>
+          {% for value, label in status_choices %}
+          <option value="{{ value }}"{% if value == status_filter %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-auto d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Cari</button>
+        {% if query or status_filter %}
+        <a class="btn btn-outline-secondary" href="{{ request.path }}">Reset</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if inspections %}
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-stack align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col" data-label="Produk">Produk</th>
+            <th scope="col" data-label="No. Pesanan">No. Pesanan</th>
+            <th scope="col" data-label="Jumlah">Jumlah</th>
+            <th scope="col" data-label="Status QC">Status QC</th>
+            <th scope="col" data-label="Catatan">Catatan</th>
+            <th scope="col" data-label="Pemeriksa">Pemeriksa</th>
+            <th scope="col" data-label="Waktu">Waktu</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inspection in inspections %}
+          <tr>
+            <td data-label="Produk" class="fw-semibold">{{ inspection.product.name }}</td>
+            <td data-label="No. Pesanan">
+              <a class="text-decoration-none" href="{% url 'orders:detail' inspection.order_item.order.pk %}">
+                {{ inspection.order_item.order.order_number }}
+              </a>
+            </td>
+            <td data-label="Jumlah">{{ inspection.order_item.quantity }}</td>
+            <td data-label="Status QC">{{ inspection.get_result_display|nt_chip|safe }}</td>
+            <td data-label="Catatan" class="small text-muted">{{ inspection.notes|default:"—"|truncatechars:70 }}</td>
+            <td data-label="Pemeriksa">{{ inspection.inspector.username|default:"—" }}</td>
+            <td data-label="Waktu">
+              {% if inspection.inspected_at %}{{ inspection.inspected_at|date:"d M Y H:i" }}{% else %}—{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon"><svg class="icon" width="48" height="48"><use href="#icon-clipboard-check"/></svg></div>
+  <h3>Belum ada produk yang masuk QC</h3>
+  <p>
+    {% if query or status_filter %}
+      Tidak ada produk yang cocok dengan pencarian atau filter status.
+    {% else %}
+      Ajukan pesanan ke QC dari halaman detail pesanan setelah produksi selesai.
+    {% endif %}
+  </p>
+</div>
+{% endif %}
+
+<div class="alert alert-info small mt-4" role="alert">
+  Halaman ini hanya menampilkan status. Keputusan <strong>Lolos QC</strong> atau
+  <strong>Tidak lolos QC</strong> dilakukan petugas QC agar penilaian tetap independen.
+</div>
+{% endblock %}

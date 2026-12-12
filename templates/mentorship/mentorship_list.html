@@ -1,28 +1,34 @@
 {% extends "base.html" %}
 {% load dashboard_icons %}
 
-{% block title %}{% if user.role == 'mentor' or user.is_superuser %}Pendampingan Saya{% else %}Pendampingan Usaha{% endif %} — NusaTani{% endblock %}
+{% block title %}{% if user.role == 'mentor' or user.is_superuser %}Pendampingan Saya{% else %}Mentorku{% endif %} — NusaTani{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div class="page-header-title">
-    <h1 class="h3 mb-1">{% if user.role == 'mentor' or user.is_superuser %}Pendampingan Saya{% else %}Pendampingan Usaha{% endif %}</h1>
+    <h1 class="h3 mb-1">{% if user.role == 'mentor' or user.is_superuser %}Pendampingan Saya{% else %}Mentorku{% endif %}</h1>
     <p class="small text-muted mb-0">
       {% if user.role == 'mentor' or user.is_superuser %}
         Kelola materi, jadwal, evaluasi, dan riwayat kegiatan pendampingan untuk petani.
       {% else %}
-        Pendampingan usaha yang Anda terima dari mentor NusaTani.
+        Ajukan jadwal konsultasi dan lihat riwayat pendampingan Anda bersama mentor.
+        Status dan jadwal final ditentukan mentor.
       {% endif %}
     </p>
   </div>
-  {% if user.role == 'mentor' or user.is_superuser %}
   <div class="page-header-actions">
+    {% if user.role == 'mentor' or user.is_superuser %}
     <a class="btn btn-primary" href="{% url 'mentorship:create' %}">
       <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-plus"/></svg>
       Tambah pendampingan
     </a>
+    {% else %}
+    <a class="btn btn-primary" href="{% url 'mentorship:request' %}">
+      <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-plus"/></svg>
+      Ajukan jadwal / konsultasi
+    </a>
+    {% endif %}
   </div>
-  {% endif %}
 </div>
 
 {% if mentorships %}
@@ -64,7 +70,8 @@
     {% if user.role == 'mentor' or user.is_superuser %}
       Belum ada pendampingan yang Anda catat. Tambahkan satu untuk memulai.
     {% else %}
-      Belum ada pendampingan yang tercatat untuk usaha Anda.
+      Belum ada pendampingan yang tercatat untuk usaha Anda. Klik
+      <strong>Ajukan jadwal / konsultasi</strong> untuk meminta sesi dengan mentor.
     {% endif %}
   </p>
 </div>

@@ -339,6 +339,17 @@ DEMO_ROLE_ACCOUNTS = {
 }
 
 
+# Peran yang tampil sebagai kartu pilihan di halaman login.
+# QC, Mentor, dan Kurir adalah peran internal: fungsinya dipakai dari akun
+# petani atau dijalankan di belakang layar, sehingga tidak ditawarkan di login.
+LOGIN_VISIBLE_ROLES = (
+    Role.FARMER.value,
+    Role.HORECA.value,
+    Role.CONSUMER.value,
+    Role.BANK.value,
+)
+
+
 ROLE_GUIDES = {
     Role.FARMER.value: {
         "icon": "sprout",

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Ajukan Konsultasi — NusaTani{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'mentorship:list' %}">Mentorku</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Ajukan konsultasi</li>
+  </ol>
+</nav>
+
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <div class="card">
+      <div class="card-body">
+        <h1 class="h4 mb-1">Ajukan jadwal / konsultasi</h1>
+        <p class="small text-muted mb-4">
+          Pilih mentor, tuliskan kendala Anda, lalu usulkan waktu. Mentor akan
+          mengonfirmasi jadwal final — status pengajuan tidak dapat Anda ubah sendiri.
+        </p>
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#icon-alert-circle"/></svg>
+          {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" novalidate
+              data-confirm="Kirim pengajuan konsultasi ini ke mentor?"
+              data-confirm-title="Kirim pengajuan"
+              data-confirm-ok="Ya, kirim">
+          {% csrf_token %}
+          {% for field in form %}
+          <div class="form-group mb-3">
+            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% for error in field.errors %}
+            <div class="invalid-feedback d-block"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-alert-circle"/></svg>{{ error }}</div>
+            {% endfor %}
+          </div>
+          {% endfor %}
+
+          <div class="alert alert-info small">
+            Setelah terkirim, status akan menjadi <strong>Diajukan</strong>. Mentor yang
+            menjadwalkan dan memperbarui status pendampingan.
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Kirim pengajuan</button>
+            <a class="btn btn-outline-primary" href="{% url 'mentorship:list' %}">Batal</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
