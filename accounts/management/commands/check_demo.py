@@ -375,7 +375,7 @@ class Command(BaseCommand):
                     "konsumen1",
                     "/accounts/dashboard/",
                     "dashboard konsumen",
-                    ("Pesanan surplus", "Pengingat"),
+                    ("Total pesanan", "Pengingat"),
                 ),
                 ("konsumen1", "/orders/saya/", "pesanan konsumen", ("NT-DEMO",)),
                 (

@@ -3,7 +3,7 @@
 
 NusaTani adalah platform digital yang menghubungkan petani microgreens dengan pembeli, khususnya sektor HOREKA (Hotel, Restoran, dan Kafe) serta konsumen rumah tangga.
 
-Platform ini dirancang untuk membantu petani mengelola pesanan, stok, kualitas produk, aset usaha, dan pemasaran. Pembeli dapat melakukan pemesanan terjadwal, dan produk surplus petani tampil di katalog Sisaku.
+Platform ini dirancang untuk membantu petani mengelola pesanan, stok, kualitas produk, aset usaha, dan pemasaran. Pembeli dapat melakukan pemesanan terjadwal melalui akun HOREKA.
 
 Dokumen ini disusun **dari yang paling penting hingga yang bersifat umum**: dimulai dari peta prioritas dan tahap implementasi, lalu detail modul inti, data, teknis setup/deployment, dan terakhir pengujian serta batasan MVP.
 
@@ -17,7 +17,7 @@ Tujuh tahap berikut merupakan critical path NusaTani. Urutannya mengikuti keterg
 |---|---|---|---|
 | **1. Fondasi & Akses** | Proyek Django, environment, database, login, role, dashboard per role | **P0** | Skenario 1–3 lolos: petani, HOREKA, dan konsumen bisa login serta membuka dashboard masing-masing |
 | **2. Deploy Tipis sejak Awal** | GitHub, Render, `build.sh`, gunicorn, WhiteNoise, environment variables | **P1** | URL publik dapat diakses; `migrate` dan `collectstatic` sukses di Render |
-| **3. Katalog & Stok** | `Variety`, `Product`, `Inventory`, katalog surplus | **P0** | Skenario 4 lolos: petani menambah produk dan produk muncul di katalog |
+| **3. Katalog & Stok** | `Variety`, `Product`, `Inventory` | **P0** | Skenario 4 lolos: petani menambah produk dan produk muncul di katalog |
 | **4. Inti Transaksi** | Pre-order HOREKA, pesanan konsumen, `Order`/`OrderItem`, status pesanan, pembayaran simulasi | **P0** | Skenario 5–6 lolos: pesanan tercatat dan statusnya berjalan |
 | **5. Quality Gate & Pengiriman** | `QualityInspection`, status QC, aturan blocker pengiriman, `Delivery` simulasi | **P0** | Skenario 7–10 lolos; produk yang ditolak QC tidak bisa dikirim |
 | **6. Operasional Petani & Mentoring** | `Asset` (Asetku), `Mentorship` (Mentorku) | **P1** | Aset dan catatan pendampingan bisa dicatat serta dilihat petani |
@@ -83,7 +83,7 @@ Detail pengerjaan sesuai peta prioritas di Bab 1. Centang satu per satu setelah 
 - [ ] Membuat katalog varietas (`Variety`).
 - [ ] Membuat data produk (`Product`) beserta foto dan harga.
 - [ ] Membuat pengelolaan stok (`Inventory`).
-- [ ] Menampilkan katalog produk surplus petani.
+- [ ] Menghapus penandaan surplus dari form produk petani.
 - [ ] Membuat form petani untuk menambah dan mengubah produk.
 
 **Gate:** skenario 4 di Bab 17 lolos.
@@ -153,13 +153,11 @@ Informasi yang ditampilkan:
 - Jadwal panen.
 - Status pesanan.
 
-### 4.2 Sisaku
+### 4.2 Sisaku (tidak ditampilkan)
 
-Fitur untuk menampilkan produk surplus petani.
-
-Pemesanan produk surplus untuk HOREKA dan konsumen sudah dihapus. Sisaku tetap
-tampil sebagai katalog kelebihan panen, sedangkan pembelian dilakukan melalui
-pre-order HOREKA.
+Katalog produk surplus tidak lagi ditampilkan di navigasi HOREKA maupun
+konsumen. Petani juga tidak dapat menandai produk baru sebagai surplus. Data
+surplus lama dan riwayat pesanan tetap tersimpan agar tidak merusak data demo.
 
 Informasi produk:
 - Nama produk.
@@ -370,7 +368,6 @@ Pengguna HOREKA dapat:
 
 Konsumen dapat:
 - Melihat produk yang tersedia.
-- Melihat produk surplus petani.
 - Melihat status pesanan.
 - Melihat riwayat pembelian.
 
@@ -922,7 +919,7 @@ Karena itu:
 | 3 | Konsumen login | Dashboard konsumen terbuka |
 | 4 | Petani menambah produk | Produk muncul di katalog |
 | 5 | HOREKA membuat pesanan | Pesanan tercatat |
-| 6 | Konsumen membuka katalog surplus | Produk surplus tampil di Sisaku |
+| 6 | Konsumen melihat riwayat pesanan | Riwayat pesanan tampil |
 | 7 | Petani mengirim produk ke QC | Status berubah menjadi menunggu QC |
 | 8 | QC menyetujui produk | Status menjadi QC lolos |
 | 9 | QC menolak produk | Produk tidak dapat dikirim |

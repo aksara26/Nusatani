@@ -38,7 +38,7 @@ ROLE_DASHBOARDS = {
         "label": "Dashboard Petani",
         "subtitle": "Pusat kendali usaha microgreens Anda.",
         "description": (
-            "Pantau pesanan, kelola stok dan produk surplus, ajukan produk ke pemeriksaan "
+            "Pantau pesanan, kelola stok, ajukan produk ke pemeriksaan "
             "kualitas, serta catat aset usaha dari satu tempat."
         ),
         "focus_areas": [
@@ -94,8 +94,8 @@ ROLE_DASHBOARDS = {
         "label": "Dashboard Konsumen",
         "subtitle": "Microgreens segar langsung dari petani.",
         "description": (
-            "Jelajahi katalog produk dan produk surplus petani, lalu pantau status "
-            "pesanan Anda sampai diterima."
+            "Jelajahi katalog produk petani, lalu pantau status pesanan Anda "
+            "sampai diterima."
         ),
         "focus_areas": [
             {
@@ -103,12 +103,6 @@ ROLE_DASHBOARDS = {
                 "body": "Lihat produk sesuai stok yang tercatat di marketplace.",
                 "url": reverse_lazy("products:catalog"),
                 "icon": "layout-dashboard",
-            },
-            {
-                "title": "Produk surplus",
-                "body": "Produk surplus petani ditawarkan dengan harga dan ketersediaan yang jelas.",
-                "url": reverse_lazy("products:surplus"),
-                "icon": "sprout",
             },
             {
                 "title": "Riwayat pesanan",
@@ -405,14 +399,13 @@ ROLE_GUIDES = {
         "label": Role.CONSUMER.label,
         "demo_username": "konsumen1",
         "is_amber": True,
-        "summary": "Jelajahi microgreens segar dan produk surplus petani.",
+        "summary": "Jelajahi microgreens segar dari petani mitra NusaTani.",
         "steps": [
             _guide_html(
-                "Buka {} atau {} untuk melihat produk.",
+                "Buka {} untuk melihat produk.",
                 _guide_link("products:catalog", "Katalog"),
-                _guide_link("products:surplus", "Sisaku"),
             ),
-            "Sisaku menampilkan kelebihan panen petani; pemesanan dilakukan lewat akun HOREKA.",
+            "Pemesanan produk dilakukan lewat akun HOREKA.",
             "Pantau status pesanan dan pengiriman simulasi.",
             _guide_html(
                 "Riwayat pembelian ada di menu {}.",

@@ -135,9 +135,9 @@ def _restore_surplus_stock(order):
 def preorder_create(request):
     """HOREKA membuat pre-order 7–14 hari sebelum tanggal kebutuhan.
 
-    Pemesanan surplus untuk HOREKA dan konsumen sudah dihapus; produk surplus
-    hanya tampil sebagai katalog Sisaku. Data pesanan surplus lama tetap
-    dipertahankan untuk riwayat.
+    Pemesanan surplus untuk HOREKA dan konsumen sudah dihapus. Penandaan produk
+    surplus juga tidak lagi tersedia di form petani; data pesanan surplus lama
+    tetap dipertahankan untuk riwayat.
     """
     if request.method == "POST":
         form = OrderForm(request.POST)

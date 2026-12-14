@@ -73,7 +73,6 @@ ROLE_FEATURE_MENUS = {
         "label": "Fitur HOREKA",
         "items": (
             _item("Riwayat Insiden", "incidents:list", "alert-triangle", ("incidents:*",)),
-            _item("Sisaku", "products:surplus", "sprout", ("products:surplus",)),
             _item("Pre-order", "orders:preorder_create", "calendar"),
             _item(
                 "Pesanan Saya",
@@ -88,7 +87,6 @@ ROLE_FEATURE_MENUS = {
         "label": "Fitur Konsumen",
         "items": (
             _item("Riwayat Insiden", "incidents:list", "alert-triangle", ("incidents:*",)),
-            _item("Sisaku", "products:surplus", "sprout", ("products:surplus",)),
             _item(
                 "Pesanan Saya",
                 "orders:my_orders",

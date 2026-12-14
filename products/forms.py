@@ -30,7 +30,6 @@ class ProductForm(forms.ModelForm):
             "description",
             "price",
             "photo_url",
-            "is_surplus",
             "available_from",
             "is_active",
             "initial_stock",

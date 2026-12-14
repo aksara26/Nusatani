@@ -7,9 +7,6 @@
 <nav aria-label="breadcrumb" class="mb-3">
   <ol class="breadcrumb small mb-0">
     <li class="breadcrumb-item"><a href="{% url 'products:catalog' %}">Katalog</a></li>
-    {% if product.is_surplus %}
-      <li class="breadcrumb-item"><a href="{% url 'products:surplus' %}">Sisaku</a></li>
-    {% endif %}
     <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
   </ol>
 </nav>

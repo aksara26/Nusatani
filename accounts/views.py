@@ -408,19 +408,26 @@ def _buyer_dashboard(user, is_horeca):
     ]
     total_spend = sum((order.total for order in orders), Decimal("0"))
 
+    if is_horeca:
+        secondary_stat = {
+            "icon": "calendar",
+            "label": "Pre-order",
+            "value": sum(
+                1 for order in orders if order.order_type == OrderType.PREORDER.value
+            ),
+            "hint": "terjadwal",
+        }
+    else:
+        secondary_stat = {
+            "icon": "archive",
+            "label": "Total pesanan",
+            "value": len(orders),
+            "hint": "semua status",
+        }
+
     stats = [
         {"icon": "package", "label": "Pesanan aktif", "value": len(active_orders), "hint": "sedang diproses"},
-        {
-            "icon": "calendar" if is_horeca else "archive",
-            "label": "Pre-order" if is_horeca else "Pesanan surplus",
-            "value": sum(
-                1
-                for order in orders
-                if order.order_type
-                == (OrderType.PREORDER.value if is_horeca else OrderType.SURPLUS.value)
-            ),
-            "hint": "terjadwal" if is_horeca else "produk berlebih",
-        },
+        secondary_stat,
         {
             "icon": "check-circle",
             "label": "Selesai",

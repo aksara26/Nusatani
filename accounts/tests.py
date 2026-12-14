@@ -43,7 +43,7 @@ DASHBOARD_MARKERS = {
     "admin": "Pengguna",
     "farmer": "Produk aktif",
     "horeca": "Buat pre-order",
-    "consumer": "Pesanan surplus",
+    "consumer": "Total pesanan",
     "qc": "Antrean QC",
     "mentor": "Petani dibimbing",
     "bank": "Rata-rata skor",
@@ -383,7 +383,6 @@ class GuideAndProfileTests(TestCase):
             ("orders:incoming", "Pesanan Masuk"),
             ("products:catalog", "Katalog"),
             ("orders:preorder_create", "pre-order"),
-            ("products:surplus", "Sisaku"),
             ("orders:my_orders", "Pesanan Saya"),
         ):
             with self.subTest(route=route):
@@ -403,8 +402,10 @@ class GuideAndProfileTests(TestCase):
                 for page in (dashboard, my_orders):
                     content = page.content.decode()
                     self.assertNotIn("/orders/surplus/", content)
+                    self.assertNotIn("/products/surplus/", content)
                     self.assertNotIn("Pesan Surplus", content)
                     self.assertNotIn("Beli surplus", content)
+                    self.assertNotIn("Sisaku", content)
 
     def test_authenticated_navigation_marks_current_page(self):
         user = User.objects.create_user(

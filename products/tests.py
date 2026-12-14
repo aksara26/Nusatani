@@ -35,7 +35,6 @@ class CatalogAndStockTests(TestCase):
             "description": "Panen hari ini",
             "price": "25000",
             "photo_url": "",
-            "is_surplus": "",
             "available_from": date.today().isoformat(),
             "is_active": "on",
             "initial_stock": "12",
@@ -59,8 +58,17 @@ class CatalogAndStockTests(TestCase):
         self.assertEqual(catalog.status_code, 200)
         self.assertContains(catalog, "Micro Sawi Segar")
 
-    def test_surplus_marketplace_filter(self):
-        self.client.post(reverse("products:create"), self.payload(is_surplus="on"))
+    def test_product_form_has_no_surplus_marking(self):
+        response = self.client.get(reverse("products:create"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'name="is_surplus"')
+
+    def test_legacy_surplus_catalog_still_filters_existing_products(self):
+        self.client.post(reverse("products:create"), self.payload())
+        product = Product.objects.get(name="Micro Sawi Segar")
+        product.is_surplus = True
+        product.save(update_fields=["is_surplus"])
+
         catalog = self.client.get(reverse("products:catalog"))
         surplus = self.client.get(reverse("products:surplus"))
         self.assertContains(catalog, "Micro Sawi Segar")
