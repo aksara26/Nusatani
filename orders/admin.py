@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Order, OrderItem, OrderMessage, PaymentRecord
+from .models import Order, OrderItem, OrderMessage, PaymentRecord, SurplusListing
 
 
 @admin.register(Order)
@@ -23,6 +23,18 @@ class OrderMessageAdmin(admin.ModelAdmin):
     list_display = ("order", "sender", "created_at", "read_at")
     search_fields = ("order__order_number", "sender__username", "body")
     autocomplete_fields = ("order", "sender")
+
+
+@admin.register(SurplusListing)
+class SurplusListingAdmin(admin.ModelAdmin):
+    list_display = ("product", "farmer", "quantity", "unit_price", "source_item", "created_at")
+    list_filter = ("farmer", "product__variety")
+    search_fields = (
+        "product__name",
+        "farmer__username",
+        "source_item__order__order_number",
+    )
+    autocomplete_fields = ("product", "farmer", "source_item")
 
 
 @admin.register(PaymentRecord)

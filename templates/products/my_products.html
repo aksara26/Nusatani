@@ -40,12 +40,6 @@
                 <img src="{{ product.display_photo_url }}" alt="" class="product-thumb" loading="lazy">
                 <div class="fw-semibold">{{ product.name }}</div>
               </div>
-              {% if product.is_surplus %}
-                <span class="chip chip--netral">
-                  <svg class="nt-icon" width="12" height="12" aria-hidden="true"><use href="#icon-package"/></svg>
-                  <span class="chip-text">Surplus</span>
-                </span>
-              {% endif %}
             </td>
             <td data-label="Varietas">{{ product.variety.name }}</td>
             <td class="text-end" data-label="Harga">{{ product.price|rupiah:"pack" }}</td>

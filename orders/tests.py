@@ -19,6 +19,7 @@ from .models import (
     PaymentRecord,
     PaymentStatus,
     QcResult,
+    SurplusListing,
 )
 
 User = get_user_model()
@@ -59,6 +60,16 @@ class OrderFlowTests(TestCase):
         )
         PaymentRecord.objects.create(order=order)
         return order
+
+    def make_surplus_listing(self, quantity=2):
+        order = self.make_order()
+        return SurplusListing.objects.create(
+            source_item=order.items.get(),
+            product=self.product,
+            farmer=self.farmer,
+            quantity=quantity,
+            unit_price=self.product.price,
+        )
 
     def test_horeka_creates_preorder(self):
         """Skenario 5: pre-order HOREKA tercatat beserta item dan pembayaran simulasi."""
@@ -126,12 +137,13 @@ class OrderFlowTests(TestCase):
         self.assertFalse(Order.objects.exists())
         self.assertEqual(Inventory.objects.get(product=self.product).quantity, 10)
 
-    def test_consumer_product_detail_has_no_surplus_order_button(self):
+    def test_consumer_product_detail_links_to_sisaku(self):
         self.client.login(username="konsumenuji", password="password123")
         response = self.client.get(reverse("products:detail", args=[self.product.pk]))
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "/orders/surplus/")
-        self.assertContains(response, "Pemesanan hanya tersedia untuk akun HOREKA.")
+        self.assertContains(response, "Lihat Sisaku")
+        self.assertContains(response, reverse("orders:sisaku_list"))
 
     def test_farmer_cannot_jump_status_to_shipping(self):
         order = self.make_order()
@@ -259,6 +271,141 @@ class OrderFlowTests(TestCase):
         order.refresh_from_db()
         self.assertEqual(order.status, OrderStatus.DIBATALKAN.value)
         self.assertEqual(Inventory.objects.get(product=self.product).quantity, 10)
+
+    def test_horeka_cancellation_creates_sisaku_listing(self):
+        order = self.make_order()
+        self.client.login(username="horecauji", password="password123")
+        response = self.client.post(
+            reverse("orders:buyer_cancel", args=[order.pk]), follow=True
+        )
+
+        order.refresh_from_db()
+        self.assertEqual(order.status, OrderStatus.DIBATALKAN.value)
+        listing = SurplusListing.objects.get()
+        self.assertEqual(listing.source_item, order.items.get())
+        self.assertEqual(listing.product, self.product)
+        self.assertEqual(listing.farmer, self.farmer)
+        self.assertEqual(listing.quantity, 2)
+        self.assertEqual(listing.unit_price, self.product.price)
+        self.assertContains(response, "Sisaku")
+
+    def test_sisaku_is_consumer_only(self):
+        listing = self.make_surplus_listing()
+
+        self.client.login(username="konsumenuji", password="password123")
+        self.assertEqual(self.client.get(reverse("orders:sisaku_list")).status_code, 200)
+        self.assertEqual(
+            self.client.get(
+                reverse("orders:sisaku_detail", args=[listing.pk])
+            ).status_code,
+            200,
+        )
+
+        self.client.logout()
+        self.client.login(username="horecauji", password="password123")
+        self.assertEqual(self.client.get(reverse("orders:sisaku_list")).status_code, 403)
+        self.assertEqual(
+            self.client.get(
+                reverse("orders:sisaku_detail", args=[listing.pk])
+            ).status_code,
+            403,
+        )
+
+        self.client.logout()
+        self.client.login(username="petaniuji", password="password123")
+        self.assertEqual(self.client.get(reverse("orders:sisaku_list")).status_code, 403)
+        self.assertEqual(
+            self.client.get(
+                reverse("orders:sisaku_detail", args=[listing.pk])
+            ).status_code,
+            403,
+        )
+
+        self.client.logout()
+        response = self.client.get(reverse("orders:sisaku_list"))
+        self.assertRedirects(
+            response,
+            f"{reverse('accounts:login')}?next={reverse('orders:sisaku_list')}",
+        )
+
+    def test_consumer_buys_sisaku_listing(self):
+        listing = self.make_surplus_listing(quantity=3)
+        self.client.login(username="konsumenuji", password="password123")
+        response = self.client.post(
+            reverse("orders:sisaku_detail", args=[listing.pk]),
+            {"quantity": 2, "notes": "Ambil sore ini."},
+        )
+
+        order = Order.objects.get(buyer=self.consumer)
+        self.assertRedirects(response, reverse("orders:detail", args=[order.pk]))
+        self.assertEqual(order.order_type, OrderType.SURPLUS.value)
+        self.assertEqual(order.farmer, self.farmer)
+        item = order.items.get()
+        self.assertEqual(item.surplus_listing, listing)
+        self.assertEqual(item.quantity, 2)
+        self.assertEqual(item.unit_price, self.product.price)
+        self.assertEqual(order.total, Decimal("50000"))
+        self.assertEqual(order.payment.status, PaymentStatus.BELUM_DIBAYAR.value)
+
+        listing.refresh_from_db()
+        self.assertEqual(listing.quantity, 1)
+
+        detail = self.client.get(reverse("orders:detail", args=[order.pk]))
+        self.assertContains(detail, "Sisaku dari pesanan")
+        self.assertContains(detail, listing.source_item.order.order_number)
+
+    def test_consumer_cannot_buy_more_than_remaining_sisaku(self):
+        listing = self.make_surplus_listing(quantity=2)
+        self.client.login(username="konsumenuji", password="password123")
+        response = self.client.post(
+            reverse("orders:sisaku_detail", args=[listing.pk]),
+            {"quantity": 3},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "melebihi sisa Sisaku")
+        self.assertFalse(Order.objects.filter(buyer=self.consumer).exists())
+        listing.refresh_from_db()
+        self.assertEqual(listing.quantity, 2)
+
+    def test_cancelled_sisaku_purchase_restores_listing_quantity(self):
+        listing = self.make_surplus_listing(quantity=3)
+        self.client.login(username="konsumenuji", password="password123")
+        self.client.post(
+            reverse("orders:sisaku_detail", args=[listing.pk]),
+            {"quantity": 2},
+        )
+        order = Order.objects.get(buyer=self.consumer)
+
+        self.client.post(reverse("orders:buyer_cancel", args=[order.pk]))
+        listing.refresh_from_db()
+        order.refresh_from_db()
+        self.assertEqual(order.status, OrderStatus.DIBATALKAN.value)
+        self.assertEqual(listing.quantity, 3)
+        self.assertEqual(Inventory.objects.get(product=self.product).quantity, 10)
+
+    def test_sold_out_sisaku_is_hidden_and_detail_is_read_only(self):
+        listing = self.make_surplus_listing(quantity=0)
+        self.client.login(username="konsumenuji", password="password123")
+
+        page = self.client.get(reverse("orders:sisaku_list"))
+        self.assertEqual(page.status_code, 200)
+        self.assertEqual(len(page.context["listings"]), 0)
+
+        detail = self.client.get(
+            reverse("orders:sisaku_detail", args=[listing.pk])
+        )
+        self.assertEqual(detail.status_code, 200)
+        self.assertContains(detail, "sudah habis")
+        self.assertNotContains(detail, "Beli Sisaku")
+
+    def test_consumer_cancellation_does_not_create_sisaku_listing(self):
+        order = self.make_order(
+            buyer=self.consumer, order_type=OrderType.SURPLUS.value
+        )
+        self.client.login(username="konsumenuji", password="password123")
+        self.client.post(reverse("orders:buyer_cancel", args=[order.pk]))
+        self.assertFalse(SurplusListing.objects.exists())
 
     def test_buyer_cannot_cancel_after_production_starts(self):
         order = self.make_order(buyer=self.consumer)

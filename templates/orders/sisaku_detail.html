@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load dashboard_icons rupiah %}
+
+{% block title %}{{ listing.product.name }} — Sisaku NusaTani{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'home' %}">Beranda</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'orders:sisaku_list' %}">Sisaku</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ listing.product.name }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <div class="col-12 col-md-5">
+    {% if listing.product.display_photo_url %}
+      <img src="{{ listing.product.display_photo_url }}" alt="{{ listing.product.name }}"
+           class="img-fluid rounded-3 border w-100" style="aspect-ratio:4/3;object-fit:cover;">
+    {% else %}
+      <div class="product-placeholder d-flex align-items-center justify-content-center rounded-3 border w-100" style="aspect-ratio:4/3;background:var(--surface-2);">
+        <svg class="icon" width="64" height="64" style="color:var(--muted-2);"><use href="#icon-sprout"/></svg>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-12 col-md-7">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <span class="chip chip--menunggu">
+        <svg class="nt-icon" width="10" height="10" aria-hidden="true"><use href="#icon-sprout"/></svg>
+        <span class="chip-text">Sisaku</span>
+      </span>
+      <span class="chip chip--netral"><span class="chip-text">{{ listing.product.variety.name }}</span></span>
+    </div>
+
+    <h1 class="h3 mb-2">{{ listing.product.name }}</h1>
+    <p class="text-muted mb-4">{{ listing.product.description|default:"Belum ada deskripsi untuk produk ini." }}</p>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-sm-4">
+        <div class="small text-muted">Harga satuan</div>
+        <div class="fw-bold text-primary tabular-nums">{{ listing.unit_price|rupiah:"pack" }}</div>
+      </div>
+      <div class="col-6 col-sm-4">
+        <div class="small text-muted">Sisa Sisaku</div>
+        <div class="fw-bold">{{ listing.quantity }} pack</div>
+      </div>
+      <div class="col-6 col-sm-4">
+        <div class="small text-muted">Petani</div>
+        <div class="fw-bold">{{ listing.farmer.username }}</div>
+      </div>
+      <div class="col-12">
+        <div class="small text-muted">Sumber barang</div>
+        <div class="fw-semibold">
+          Pre-order {{ listing.source_item.order.order_number }} yang dibatalkan HOREKA
+        </div>
+      </div>
+    </div>
+
+    {% if can_buy %}
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h6 fw-bold mb-3">Beli Sisaku</h2>
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#icon-alert-circle"/></svg>
+          {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" novalidate
+              data-confirm="Buat pesanan Sisaku untuk {{ listing.product.name }}?"
+              data-confirm-title="Konfirmasi pembelian Sisaku"
+              data-confirm-ok="Ya, buat pesanan">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="{{ form.quantity.id_for_label }}" class="form-label">{{ form.quantity.label }}</label>
+            {{ form.quantity }}
+            {% if form.quantity.help_text %}<div class="form-text">{{ form.quantity.help_text }}</div>{% endif %}
+            {% for error in form.quantity.errors %}
+            <div class="invalid-feedback d-block">
+              <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-alert-circle"/></svg>{{ error }}
+            </div>
+            {% endfor %}
+          </div>
+          <div class="mb-3">
+            <label for="{{ form.notes.id_for_label }}" class="form-label">{{ form.notes.label }}</label>
+            {{ form.notes }}
+            {% for error in form.notes.errors %}
+            <div class="invalid-feedback d-block">
+              <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#icon-alert-circle"/></svg>{{ error }}
+            </div>
+            {% endfor %}
+          </div>
+          <div class="alert alert-info small" role="note">
+            Pembayaran dilakukan penuh secara simulasi setelah pesanan dibuat.
+            Total dihitung dari harga satuan × jumlah.
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary">Beli Sisaku</button>
+            <a class="btn btn-outline-secondary" href="{% url 'orders:sisaku_list' %}">Kembali ke Sisaku</a>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning" role="alert">
+      Stok Sisaku untuk produk ini sudah habis.
+      <a class="alert-link" href="{% url 'orders:sisaku_list' %}">Lihat Sisaku lain</a>.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

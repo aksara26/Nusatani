@@ -38,6 +38,7 @@ DEMO_ORDERS = (
     "NT-DEMO-0004",
     "NT-DEMO-0005",
     "NT-DEMO-0006",
+    "NT-DEMO-0007",
 )
 
 
@@ -85,7 +86,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                "Data demo siap: 4 produk, 6 pesanan, QC, pengiriman, 4 aset, "
+                "Data demo siap: 4 produk, 7 pesanan, QC, pengiriman, 4 aset, "
                 "1 pengajuan pembiayaan, 3 pendampingan, indikator performa petani1, "
                 "dan pengingat insiden untuk semua peran."
             )
@@ -345,6 +346,19 @@ class Command(BaseCommand):
             days_ago=4,
             needed_by=today - timedelta(days=1),
             notes="Ditolak QC; petani perlu mengganti produk.",
+        )
+        self._make_order(
+            "NT-DEMO-0007",
+            horeca,
+            petani,
+            OrderStatus.MENUNGGU_KONFIRMASI.value,
+            OrderType.PREORDER.value,
+            [(selada, 3, QcResult.MENUNGGU.value)],
+            PaymentStatus.BELUM_DIBAYAR.value,
+            0,
+            days_ago=0,
+            needed_by=today + timedelta(days=10),
+            notes="Contoh pre-order yang bisa dibatalkan untuk mengisi Sisaku konsumen.",
         )
 
     def _seed_assets(self, petani):

@@ -6,6 +6,8 @@ app_name = "orders"
 
 urlpatterns = [
     path("preorder/", views.preorder_create, name="preorder_create"),
+    path("sisaku/", views.sisaku_list, name="sisaku_list"),
+    path("sisaku/<int:pk>/", views.sisaku_detail, name="sisaku_detail"),
     path("saya/", views.my_orders, name="my_orders"),
     path("masuk/", views.incoming_orders, name="incoming"),
     path("<int:pk>/", views.order_detail, name="detail"),

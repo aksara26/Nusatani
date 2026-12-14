@@ -54,6 +54,36 @@ class OrderForm(forms.Form):
         return needed
 
 
+class SurplusOrderForm(forms.Form):
+    """Form pembelian barang Sisaku oleh konsumen."""
+
+    quantity = forms.IntegerField(min_value=1, label="Jumlah")
+    notes = forms.CharField(
+        required=False,
+        label="Catatan untuk petani",
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+    def __init__(self, *args, listing=None, **kwargs):
+        self.listing = listing
+        super().__init__(*args, **kwargs)
+        if listing is not None:
+            self.fields["quantity"].initial = 1
+            self.fields["quantity"].help_text = (
+                f"Tersedia {listing.quantity} pack di Sisaku."
+            )
+            self.fields["quantity"].widget.attrs["max"] = listing.quantity
+        _apply_bootstrap_styles(self)
+
+    def clean_quantity(self):
+        quantity = self.cleaned_data["quantity"]
+        if self.listing is not None and quantity > self.listing.quantity:
+            raise forms.ValidationError(
+                f"Jumlah melebihi sisa Sisaku ({self.listing.quantity} pack)."
+            )
+        return quantity
+
+
 class OrderStatusForm(forms.Form):
     """Form perubahan status dengan pilihan yang hanya boleh dipilih petani.
 

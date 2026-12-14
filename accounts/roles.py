@@ -94,8 +94,8 @@ ROLE_DASHBOARDS = {
         "label": "Dashboard Konsumen",
         "subtitle": "Microgreens segar langsung dari petani.",
         "description": (
-            "Jelajahi katalog produk petani, lalu pantau status pesanan Anda "
-            "sampai diterima."
+            "Jelajahi katalog produk petani, beli barang Sisaku dari pre-order "
+            "HOREKA yang dibatalkan, lalu pantau pesanan Anda sampai diterima."
         ),
         "focus_areas": [
             {
@@ -103,6 +103,12 @@ ROLE_DASHBOARDS = {
                 "body": "Lihat produk sesuai stok yang tercatat di marketplace.",
                 "url": reverse_lazy("products:catalog"),
                 "icon": "layout-dashboard",
+            },
+            {
+                "title": "Sisaku",
+                "body": "Barang dari pre-order HOREKA yang dibatalkan dijual khusus untuk konsumen.",
+                "url": reverse_lazy("orders:sisaku_list"),
+                "icon": "sprout",
             },
             {
                 "title": "Riwayat pesanan",
@@ -399,18 +405,18 @@ ROLE_GUIDES = {
         "label": Role.CONSUMER.label,
         "demo_username": "konsumen1",
         "is_amber": True,
-        "summary": "Jelajahi microgreens segar dari petani mitra NusaTani.",
+        "summary": "Jelajahi microgreens segar dan barang Sisaku dari petani mitra.",
         "steps": [
             _guide_html(
                 "Buka {} untuk melihat produk.",
                 _guide_link("products:catalog", "Katalog"),
             ),
-            "Pemesanan produk dilakukan lewat akun HOREKA.",
-            "Pantau status pesanan dan pengiriman simulasi.",
             _guide_html(
-                "Riwayat pembelian ada di menu {}.",
-                _guide_link("orders:my_orders", "Pesanan Saya"),
+                "Buka {} untuk membeli barang dari pre-order HOREKA yang dibatalkan.",
+                _guide_link("orders:sisaku_list", "Sisaku"),
             ),
+            "Pembelian pre-order reguler tetap dilakukan lewat akun HOREKA.",
+            "Pantau status pesanan dan pengiriman simulasi di menu Pesanan Saya.",
         ],
     },
     Role.QC.value: {

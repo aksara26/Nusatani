@@ -153,20 +153,26 @@ Informasi yang ditampilkan:
 - Jadwal panen.
 - Status pesanan.
 
-### 4.2 Sisaku (tidak ditampilkan)
+### 4.2 Sisaku
 
-Katalog produk surplus tidak lagi ditampilkan di navigasi HOREKA maupun
-konsumen. Petani juga tidak dapat menandai produk baru sebagai surplus. Data
-surplus lama dan riwayat pesanan tetap tersimpan agar tidak merusak data demo.
+Sisaku adalah katalog khusus konsumen rumah tangga. Barang masuk ke Sisaku
+ketika HOREKA membatalkan pre-order sebelum produksi. Setiap item pesanan
+menjadi satu listing yang menyimpan produk, petani, jumlah, harga satuan, dan
+nomor pesanan asal.
 
-Informasi produk:
-- Nama produk.
-- Varietas.
-- Jumlah stok.
-- Harga.
+Konsumen dapat membeli sebagian atau seluruh listing. Pembelian masuk ke alur
+petani, QC, dan pengiriman yang sama seperti pesanan biasa. Jika konsumen
+membatalkan pembelian sebelum produksi, jumlah listing dikembalikan. Listing
+yang habis tidak ditampilkan. Petani dan HOREKA tidak memiliki akses ke menu
+Sisaku. Data surplus lama tetap tersimpan agar tidak merusak data demo.
+
+Informasi listing:
+- Nama produk dan varietas.
+- Petani.
+- Sisa jumlah listing.
+- Harga satuan.
 - Foto produk.
-- Tanggal tersedia.
-- Status ketersediaan.
+- Nomor pre-order HOREKA asal.
 
 ### 4.3 Qualityku
 
@@ -626,7 +632,7 @@ Setelah akun uji dibuat, isi data contoh agar dashboard tiap peran tidak kosong:
 python manage.py seed_demo_data
 ```
 
-Perintah ini membuat 4 produk petani, 6 pesanan dengan status berbeda, pemeriksaan QC, 2 pengiriman, 4 aset, 3 pendampingan, serta indikator performa untuk `petani1`. Aman dijalankan berulang kali karena memakai penanda tetap.
+Perintah ini membuat 4 produk petani, 7 pesanan dengan status berbeda (termasuk `NT-DEMO-0007` yang siap dibatalkan untuk mengisi Sisaku), pemeriksaan QC, 2 pengiriman, 4 aset, 3 pendampingan, serta indikator performa untuk `petani1`. Aman dijalankan berulang kali karena memakai penanda tetap.
 
 Untuk membersihkan seluruh data demo sebelum memakai data sungguhan:
 

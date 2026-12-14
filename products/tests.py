@@ -63,18 +63,33 @@ class CatalogAndStockTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, 'name="is_surplus"')
 
-    def test_legacy_surplus_catalog_still_filters_existing_products(self):
-        self.client.post(reverse("products:create"), self.payload())
-        product = Product.objects.get(name="Micro Sawi Segar")
-        product.is_surplus = True
-        product.save(update_fields=["is_surplus"])
+    def test_legacy_surplus_catalog_redirects_consumer_to_sisaku(self):
+        self.client.logout()
+        self.client.login(username="pembeliuji", password="TestPass123!")
+        response = self.client.get(reverse("products:surplus"))
+        self.assertRedirects(response, reverse("orders:sisaku_list"))
 
-        catalog = self.client.get(reverse("products:catalog"))
-        surplus = self.client.get(reverse("products:surplus"))
-        self.assertContains(catalog, "Micro Sawi Segar")
-        self.assertContains(surplus, "Micro Sawi Segar")
-        self.assertTrue(surplus.context["surplus_only"])
-        self.assertEqual(len(surplus.context["products"]), 1)
+    def test_legacy_surplus_catalog_is_consumer_only(self):
+        User.objects.create_user(
+            username="horekauji", password="TestPass123!", role="horeca"
+        )
+
+        # Petani yang sedang login di setUp tidak boleh membuka Sisaku.
+        self.assertEqual(
+            self.client.get(reverse("products:surplus")).status_code, 403
+        )
+
+        self.client.logout()
+        self.client.login(username="horekauji", password="TestPass123!")
+        self.assertEqual(
+            self.client.get(reverse("products:surplus")).status_code, 403
+        )
+
+        self.client.logout()
+        self.assertRedirects(
+            self.client.get(reverse("products:surplus")),
+            f"{reverse('accounts:login')}?next={reverse('products:surplus')}",
+        )
 
     def test_consumer_cannot_add_product(self):
         self.client.logout()

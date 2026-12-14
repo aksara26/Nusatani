@@ -54,7 +54,14 @@
             <tbody>
               {% for item in order.items.all %}
               <tr>
-                <td data-label="Produk">{{ item.product.name }}</td>
+                <td data-label="Produk">
+                  {{ item.product.name }}
+                  {% if item.surplus_listing %}
+                  <div class="small text-muted">
+                    Sisaku dari pesanan {{ item.surplus_listing.source_item.order.order_number }}
+                  </div>
+                  {% endif %}
+                </td>
                 <td data-label="Jumlah">{{ item.quantity }}</td>
                 <td class="text-end" data-label="Harga satuan">{{ item.unit_price|rupiah }}</td>
                 <td class="text-end fw-semibold" data-label="Subtotal">{{ item.line_total|rupiah }}</td>

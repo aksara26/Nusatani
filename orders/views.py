@@ -14,7 +14,13 @@ from accounts.views import role_required
 from products.models import Inventory
 from quality_control.models import QcStatus, QualityInspection
 
-from .forms import OrderForm, OrderMessageForm, OrderStatusForm, PaymentForm
+from .forms import (
+    OrderForm,
+    OrderMessageForm,
+    OrderStatusForm,
+    PaymentForm,
+    SurplusOrderForm,
+)
 from .models import (
     ALLOWED_TRANSITIONS,
     FARMER_MANAGEABLE_STATUSES,
@@ -25,12 +31,14 @@ from .models import (
     OrderType,
     PaymentRecord,
     PaymentStatus,
+    SurplusListing,
 )
 
 
 def _order_queryset():
     return Order.objects.select_related("buyer", "farmer", "payment").prefetch_related(
-        "items__product"
+        "items__product",
+        "items__surplus_listing__source_item__order",
     )
 
 
@@ -118,11 +126,41 @@ def _status_actions(order, is_admin=False):
     return actions
 
 
+def _create_surplus_listings(order):
+    """Buat listing Sisaku dari item pre-order HOREKA yang dibatalkan."""
+    listings = []
+    for item in order.items.select_related("product"):
+        listing, created = SurplusListing.objects.get_or_create(
+            source_item=item,
+            defaults={
+                "product": item.product,
+                "farmer": order.farmer,
+                "quantity": item.quantity,
+                "unit_price": item.unit_price,
+            },
+        )
+        if created:
+            listings.append(listing)
+    return listings
+
+
 def _restore_surplus_stock(order):
-    """Kembalikan stok surplus saat pesanan dibatalkan sebelum diproduksi."""
+    """Kembalikan jumlah Sisaku saat pembelian konsumen dibatalkan.
+
+    Pesanan surplus lama yang belum memiliki listing tetap memakai jalur stok
+    inventaris agar data demo sebelumnya tidak rusak.
+    """
     if order.order_type != OrderType.SURPLUS.value:
         return
-    for item in order.items.select_related("product"):
+    for item in order.items.select_related("surplus_listing", "product"):
+        if item.surplus_listing_id:
+            listing = SurplusListing.objects.select_for_update().get(
+                pk=item.surplus_listing_id
+            )
+            listing.quantity += item.quantity
+            listing.save(update_fields=["quantity", "updated_at"])
+            continue
+
         inventory = (
             Inventory.objects.select_for_update().filter(product=item.product).first()
         )
@@ -171,6 +209,107 @@ def preorder_create(request):
             "form": form,
             "title": "Buat Pre-order",
             "order_type": OrderType.PREORDER.value,
+        },
+    )
+
+
+@role_required(Role.CONSUMER.value)
+def sisaku_list(request):
+    """Katalog Sisaku khusus konsumen dari pre-order HOREKA yang dibatalkan."""
+    listings = (
+        SurplusListing.objects.select_related(
+            "product__variety",
+            "farmer",
+            "source_item__order",
+        )
+        .filter(quantity__gt=0, product__is_active=True)
+        .order_by("-created_at")
+    )
+
+    query = request.GET.get("q", "").strip()
+    if query:
+        listings = listings.filter(
+            Q(product__name__icontains=query)
+            | Q(product__variety__name__icontains=query)
+            | Q(farmer__username__icontains=query)
+        )
+
+    return render(
+        request,
+        "orders/sisaku_list.html",
+        {"listings": listings, "query": query},
+    )
+
+
+@role_required(Role.CONSUMER.value)
+def sisaku_detail(request, pk):
+    """Detail listing Sisaku dan pembuatan pesanan konsumen."""
+    listing = get_object_or_404(
+        SurplusListing.objects.select_related(
+            "product__variety",
+            "farmer",
+            "source_item__order",
+        ).filter(product__is_active=True),
+        pk=pk,
+    )
+
+    if request.method == "POST":
+        form = SurplusOrderForm(request.POST, listing=listing)
+        if form.is_valid():
+            quantity = form.cleaned_data["quantity"]
+            with transaction.atomic():
+                locked = (
+                    SurplusListing.objects.select_for_update()
+                    .select_related("farmer", "product", "source_item__order")
+                    .get(pk=listing.pk)
+                )
+                if locked.quantity < quantity:
+                    form.add_error(
+                        "quantity",
+                        f"Jumlah melebihi sisa Sisaku ({locked.quantity} pack).",
+                    )
+                else:
+                    order = Order.objects.create(
+                        buyer=request.user,
+                        farmer=locked.farmer,
+                        order_type=OrderType.SURPLUS.value,
+                        notes=form.cleaned_data["notes"]
+                        or (
+                            "Pembelian Sisaku dari pesanan "
+                            f"{locked.source_item.order.order_number}."
+                        ),
+                    )
+                    OrderItem.objects.create(
+                        order=order,
+                        product=locked.product,
+                        quantity=quantity,
+                        unit_price=locked.unit_price,
+                        surplus_listing=locked,
+                    )
+                    PaymentRecord.objects.create(order=order)
+                    locked.quantity -= quantity
+                    locked.save(update_fields=["quantity", "updated_at"])
+                    messages.success(
+                        request,
+                        "Pesanan Sisaku berhasil dibuat. Lanjutkan pembayaran simulasi.",
+                    )
+                    return redirect("orders:detail", pk=order.pk)
+
+            listing = SurplusListing.objects.select_related(
+                "product__variety",
+                "farmer",
+                "source_item__order",
+            ).get(pk=listing.pk)
+    else:
+        form = SurplusOrderForm(listing=listing)
+
+    return render(
+        request,
+        "orders/sisaku_detail.html",
+        {
+            "listing": listing,
+            "form": form,
+            "can_buy": listing.quantity > 0 and listing.product.is_active,
         },
     )
 
@@ -418,8 +557,19 @@ def buyer_cancel(request, pk):
         except ValueError as exc:
             messages.error(request, str(exc))
         else:
-            _restore_surplus_stock(order)
-            messages.success(request, "Pesanan berhasil dibatalkan.")
+            if order.is_preorder and request.user.role == Role.HORECA.value:
+                listings = _create_surplus_listings(order)
+                if listings:
+                    messages.success(
+                        request,
+                        "Pesanan berhasil dibatalkan. Barang sudah tersedia di "
+                        "Sisaku untuk konsumen.",
+                    )
+                else:
+                    messages.success(request, "Pesanan berhasil dibatalkan.")
+            else:
+                _restore_surplus_stock(order)
+                messages.success(request, "Pesanan berhasil dibatalkan.")
     return redirect("orders:detail", pk=order.pk)
 
 

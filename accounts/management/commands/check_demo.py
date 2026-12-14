@@ -20,7 +20,7 @@ from django.test import Client, override_settings
 
 from assets.models import Asset, FinancingScheme
 from bankku.models import FinancingApplication, FinancingApplicationStatus
-from orders.models import Order, PaymentStatus
+from orders.models import Order, OrderStatus, PaymentStatus, SurplusListing
 
 User = get_user_model()
 
@@ -36,6 +36,7 @@ DEMO_USERNAMES = (
 DP_ORDER_NUMBER = "NT-DEMO-0003"
 READY_DP_ORDER_NUMBER = "NT-DEMO-0004"
 DELIVERY_ORDER_NUMBER = "NT-DEMO-0005"
+SISAKU_ORDER_NUMBER = "NT-DEMO-0007"
 SLA_MINUTES = 120
 
 PUBLIC_PAGES = (
@@ -175,6 +176,7 @@ class Command(BaseCommand):
             DP_ORDER_NUMBER,
             READY_DP_ORDER_NUMBER,
             DELIVERY_ORDER_NUMBER,
+            SISAKU_ORDER_NUMBER,
         )
         orders = {
             order.order_number: order
@@ -286,6 +288,27 @@ class Command(BaseCommand):
                 f"Pengajuan pembiayaan untuk {starter_asset.name} tersedia",
             )
 
+        sisaku_order = orders.get(SISAKU_ORDER_NUMBER)
+        if sisaku_order is None:
+            self._fail(
+                f"Pesanan {SISAKU_ORDER_NUMBER} tidak ditemukan.",
+                "Jalankan `python manage.py reset_demo --yes`.",
+            )
+        else:
+            data["sisaku_order"] = sisaku_order
+            self._assert(
+                sisaku_order.is_preorder
+                and sisaku_order.status == OrderStatus.MENUNGGU_KONFIRMASI.value,
+                f"{SISAKU_ORDER_NUMBER} pre-order siap dibatalkan untuk demo Sisaku",
+            )
+            self._assert(
+                not SurplusListing.objects.filter(
+                    source_item__order=sisaku_order
+                ).exists(),
+                f"{SISAKU_ORDER_NUMBER} belum memiliki listing Sisaku",
+                "Listing baru dibuat setelah HOREKA membatalkan pesanan.",
+            )
+
         return data
 
     # ---------------------------------------------------------------- pages
@@ -375,9 +398,15 @@ class Command(BaseCommand):
                     "konsumen1",
                     "/accounts/dashboard/",
                     "dashboard konsumen",
-                    ("Total pesanan", "Pengingat"),
+                    ("Total pesanan", "Pengingat", "Sisaku"),
                 ),
                 ("konsumen1", "/orders/saya/", "pesanan konsumen", ("NT-DEMO",)),
+                (
+                    "konsumen1",
+                    "/orders/sisaku/",
+                    "halaman Sisaku konsumen",
+                    ("Sisaku", "Belum ada Sisaku"),
+                ),
                 (
                     "konsumen1",
                     "/insiden/",

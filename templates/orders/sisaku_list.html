@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load dashboard_icons rupiah %}
+
+{% block title %}Sisaku — NusaTani{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1 class="h3 mb-1">Sisaku</h1>
+    <p class="small text-muted mb-0">
+      Barang dari pre-order HOREKA yang dibatalkan, tersedia khusus untuk konsumen.
+    </p>
+  </div>
+  <div class="page-header-actions">
+    <a class="btn btn-outline-primary" href="{% url 'orders:my_orders' %}">Pesanan Saya</a>
+  </div>
+</div>
+
+<div class="alert alert-info small" role="note">
+  <strong>Sisaku = sisa pre-order HOREKA.</strong> Barang muncul di sini setelah HOREKA
+  membatalkan pesanan sebelum produksi. Stok Sisaku terpisah dari stok katalog.
+</div>
+
+<form class="card mb-4" method="get" role="search" aria-label="Cari listing Sisaku">
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-md">
+        <label class="form-label small fw-semibold" for="sisakuSearch">Cari barang Sisaku</label>
+        <input class="form-control" type="search" id="sisakuSearch" name="q"
+               value="{{ query }}" placeholder="Nama produk, varietas, atau petani">
+      </div>
+      <div class="col-12 col-md-auto d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Cari</button>
+        {% if query %}
+        <a class="btn btn-outline-secondary" href="{% url 'orders:sisaku_list' %}">Reset</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if listings %}
+<div class="catalog-grid">
+  {% for listing in listings %}
+  <a href="{% url 'orders:sisaku_detail' listing.pk %}" class="product-card">
+    <div class="product-card-image">
+      {% if listing.product.display_photo_url %}
+        <img src="{{ listing.product.display_photo_url }}" alt="{{ listing.product.name }}" loading="lazy">
+      {% else %}
+        <div class="product-placeholder d-flex align-items-center justify-content-center w-100 h-100" style="background:var(--surface-2);">
+          <svg class="icon" width="48" height="48" style="color:var(--muted-2);"><use href="#icon-sprout"/></svg>
+        </div>
+      {% endif %}
+    </div>
+    <div class="product-card-body">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <h2 class="product-card-title">{{ listing.product.name }}</h2>
+        <span class="chip chip--menunggu">
+          <svg class="nt-icon" width="10" height="10" aria-hidden="true"><use href="#icon-sprout"/></svg>
+          <span class="chip-text">Sisaku</span>
+        </span>
+      </div>
+      <p class="small text-muted mb-2">
+        {{ listing.product.variety.name }} · {{ listing.farmer.username }}
+      </p>
+      <p class="small text-muted mb-3">
+        {{ listing.product.description|truncatechars:90|default:"Tidak ada deskripsi." }}
+      </p>
+      <div class="d-flex align-items-end justify-content-between mt-auto">
+        <div>
+          <div class="product-card-price">{{ listing.unit_price|rupiah:"pack" }}</div>
+          <div class="small text-muted">Sisa {{ listing.quantity }} pack</div>
+        </div>
+        <span class="btn btn-sm btn-primary">Beli</span>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon"><svg class="icon" width="48" height="48"><use href="#icon-sprout"/></svg></div>
+  {% if query %}
+  <h3>Tidak ada Sisaku yang cocok</h3>
+  <p>Coba kata kunci lain atau reset pencarian.</p>
+  <a class="btn btn-outline-primary" href="{% url 'orders:sisaku_list' %}">Reset pencarian</a>
+  {% else %}
+  <h3>Belum ada Sisaku</h3>
+  <p>Sisaku akan tampil di sini setelah ada pre-order HOREKA yang dibatalkan sebelum produksi.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

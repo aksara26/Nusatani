@@ -210,6 +210,14 @@ class OrderItem(models.Model):
         default=QcResult.MENUNGGU.value,
         verbose_name="Hasil QC",
     )
+    surplus_listing = models.ForeignKey(
+        "SurplusListing",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="purchase_items",
+        verbose_name="Listing Sisaku",
+    )
 
     class Meta:
         verbose_name = "Item pesanan"
@@ -221,6 +229,58 @@ class OrderItem(models.Model):
     @property
     def line_total(self):
         return self.unit_price * self.quantity
+
+
+class SurplusListing(models.Model):
+    """Barang dari pre-order HOREKA yang dibatalkan untuk dijual di Sisaku.
+
+    Listing dibuat per item pesanan agar jumlah, harga, dan asal barang tetap
+    terlacak saat konsumen membeli sebagian atau seluruhnya.
+    """
+
+    source_item = models.OneToOneField(
+        OrderItem,
+        on_delete=models.CASCADE,
+        related_name="source_surplus_listing",
+        verbose_name="Item pesanan asal",
+    )
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.PROTECT,
+        related_name="surplus_listings",
+        verbose_name="Produk",
+    )
+    farmer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="surplus_listings",
+        verbose_name="Petani",
+    )
+    quantity = models.PositiveIntegerField(default=0, verbose_name="Sisa jumlah")
+    unit_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+        verbose_name="Harga satuan",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Dibuat")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Diperbarui")
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Listing Sisaku"
+        verbose_name_plural = "Listing Sisaku"
+
+    def __str__(self):
+        return f"{self.product.name} × {self.quantity} ({self.source_item.order.order_number})"
+
+    @property
+    def total(self):
+        return self.unit_price * self.quantity
+
+    @property
+    def is_available(self):
+        return self.quantity > 0 and self.product.is_active
 
 
 class PaymentStatus(models.TextChoices):

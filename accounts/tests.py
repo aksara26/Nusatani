@@ -20,7 +20,13 @@ from bankku.models import (
 )
 from incidents.models import IncidentCase
 from mentorship.models import Mentorship, MentorshipActivity
-from orders.models import Order, OrderItem, PaymentRecord
+from orders.models import (
+    Order,
+    OrderItem,
+    OrderType,
+    PaymentRecord,
+    SurplusListing,
+)
 from products.models import Product, Variety
 
 from .roles import ROLE_DASHBOARDS
@@ -98,7 +104,7 @@ class DemoLoginTests(TestCase):
             Product.objects.filter(farmer__username="petani1").count(), 4
         )
         self.assertEqual(
-            Order.objects.filter(order_number__startswith="NT-DEMO").count(), 6
+            Order.objects.filter(order_number__startswith="NT-DEMO").count(), 7
         )
         self.assertEqual(Asset.objects.filter(owner__username="petani1").count(), 4)
         self.assertEqual(
@@ -263,6 +269,36 @@ class PurgeDemoDataTests(TestCase):
         self.assertTrue(User.objects.filter(username="petaniuji").exists())
         self.assertTrue(Variety.objects.exists())
 
+    def test_purge_removes_sisaku_listings_with_purchase_history(self):
+        call_command("reset_demo", "--yes", verbosity=0)
+        source = Order.objects.get(order_number="NT-DEMO-0007")
+        source_item = source.items.get()
+        listing = SurplusListing.objects.create(
+            source_item=source_item,
+            product=source_item.product,
+            farmer=source.farmer,
+            quantity=2,
+            unit_price=source_item.unit_price,
+        )
+        purchase = Order.objects.create(
+            buyer=User.objects.get(username="konsumen1"),
+            farmer=source.farmer,
+            order_type=OrderType.SURPLUS.value,
+        )
+        OrderItem.objects.create(
+            order=purchase,
+            product=source_item.product,
+            quantity=1,
+            unit_price=source_item.unit_price,
+            surplus_listing=listing,
+        )
+        PaymentRecord.objects.create(order=purchase)
+
+        call_command("purge_demo_data", "--yes", verbosity=0)
+
+        self.assertFalse(SurplusListing.objects.exists())
+        self.assertFalse(Order.objects.exists())
+
 
 class ResetDemoCommandTests(TestCase):
     def test_reset_requires_confirmation(self):
@@ -273,7 +309,7 @@ class ResetDemoCommandTests(TestCase):
         call_command("reset_demo", "--yes", verbosity=0)
 
         self.assertEqual(
-            Order.objects.filter(order_number__startswith="NT-DEMO").count(), 6
+            Order.objects.filter(order_number__startswith="NT-DEMO").count(), 7
         )
         self.assertEqual(Asset.objects.filter(owner__username="petani1").count(), 4)
         self.assertEqual(
@@ -405,7 +441,10 @@ class GuideAndProfileTests(TestCase):
                     self.assertNotIn("/products/surplus/", content)
                     self.assertNotIn("Pesan Surplus", content)
                     self.assertNotIn("Beli surplus", content)
-                    self.assertNotIn("Sisaku", content)
+                    if role == "consumer":
+                        self.assertIn(reverse("orders:sisaku_list"), content)
+                    else:
+                        self.assertNotIn("Sisaku", content)
 
     def test_authenticated_navigation_marks_current_page(self):
         user = User.objects.create_user(

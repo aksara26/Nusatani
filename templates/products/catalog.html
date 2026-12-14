@@ -1,19 +1,13 @@
 {% extends "base.html" %}
 {% load static dashboard_icons rupiah %}
 
-{% block title %}{% if surplus_only %}Sisaku (Surplus){% else %}Katalog Produk{% endif %} — NusaTani{% endblock %}
+{% block title %}Katalog Produk — NusaTani{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div class="page-header-title">
-    <h1 class="h3 mb-1">{% if surplus_only %}Sisaku (Surplus){% else %}Katalog Produk{% endif %}</h1>
-    <p class="small text-muted mb-0">
-      {% if surplus_only %}
-        Sisaku menampilkan kelebihan panen petani yang sedang tersedia.
-      {% else %}
-        Pilihan microgreens dari petani mitra NusaTani.
-      {% endif %}
-    </p>
+    <h1 class="h3 mb-1">Katalog Produk</h1>
+    <p class="small text-muted mb-0">Pilihan microgreens dari petani mitra NusaTani.</p>
   </div>
   {% if user.role == 'farmer' or user.is_superuser %}
   <div class="page-header-actions">
@@ -24,13 +18,6 @@
   </div>
   {% endif %}
 </div>
-
-{% if surplus_only %}
-<div class="alert alert-info small" role="note">
-  <strong>Sisaku = produk surplus.</strong> Harga mengikuti harga produk yang ditetapkan petani
-  dan tidak otomatis lebih murah. Pemesanan produk dilakukan melalui pre-order HOREKA.
-</div>
-{% endif %}
 
 <form class="card mb-4" method="get" role="search" aria-label="Cari dan filter katalog">
   <div class="card-body">
@@ -52,7 +39,7 @@
       <div class="col-12 col-md-auto d-flex gap-2">
         <button class="btn btn-primary" type="submit">Cari</button>
         {% if query or variety_filter %}
-        <a class="btn btn-outline-secondary" href="{% if surplus_only %}{% url 'products:surplus' %}{% else %}{% url 'products:catalog' %}{% endif %}">Reset</a>
+        <a class="btn btn-outline-secondary" href="{% url 'products:catalog' %}">Reset</a>
         {% endif %}
       </div>
     </div>
@@ -76,12 +63,6 @@
       <div class="d-flex justify-content-between align-items-start gap-2">
         <h2 class="product-card-title">{{ product.name }}</h2>
         <div class="d-flex flex-wrap gap-1">
-          {% if product.is_surplus %}
-          <span class="chip chip--menunggu">
-            <svg class="nt-icon" width="10" height="10" aria-hidden="true"><use href="#icon-sprout"/></svg>
-            <span class="chip-text">Surplus</span>
-          </span>
-          {% endif %}
           {{ product.availability_status|nt_chip|safe }}
         </div>
       </div>
@@ -105,16 +86,10 @@
   {% if query or variety_filter %}
   <h3>Tidak ada produk yang cocok</h3>
   <p>Coba kata kunci lain atau reset filter untuk melihat semua produk.</p>
-  <a class="btn btn-outline-primary" href="{% if surplus_only %}{% url 'products:surplus' %}{% else %}{% url 'products:catalog' %}{% endif %}">Reset pencarian</a>
+  <a class="btn btn-outline-primary" href="{% url 'products:catalog' %}">Reset pencarian</a>
   {% else %}
-  <h3>{% if surplus_only %}Belum ada surplus{% else %}Belum ada produk{% endif %}</h3>
-  <p>
-    {% if surplus_only %}
-      Belum ada produk surplus yang tercatat.
-    {% else %}
-      Petani dapat menambah produk melalui menu <strong>Produk Saya</strong>.
-    {% endif %}
-  </p>
+  <h3>Belum ada produk</h3>
+  <p>Petani dapat menambah produk melalui menu <strong>Produk Saya</strong>.</p>
   {% endif %}
 </div>
 {% endif %}

@@ -88,6 +88,12 @@ ROLE_FEATURE_MENUS = {
         "items": (
             _item("Riwayat Insiden", "incidents:list", "alert-triangle", ("incidents:*",)),
             _item(
+                "Sisaku",
+                "orders:sisaku_list",
+                "sprout",
+                ("orders:sisaku_list", "orders:sisaku_detail"),
+            ),
+            _item(
                 "Pesanan Saya",
                 "orders:my_orders",
                 "package",

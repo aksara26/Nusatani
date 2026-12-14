@@ -25,12 +25,6 @@
   <div class="col-12 col-md-7">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
       <span class="chip chip--netral"><span class="chip-text">{{ product.variety.name }}</span></span>
-      {% if product.is_surplus %}
-      <span class="chip chip--menunggu">
-        <svg class="nt-icon" width="10" height="10" aria-hidden="true"><use href="#icon-sprout"/></svg>
-        <span class="chip-text">Surplus</span>
-      </span>
-      {% endif %}
       {{ product.availability_status|nt_chip|safe }}
     </div>
     <h1 class="h3 mb-2">{{ product.name }}</h1>
@@ -66,6 +60,11 @@
       <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-primary btn-sm" href="{% url 'orders:preorder_create' %}">Buat pre-order</a>
         <a class="btn btn-outline-primary btn-sm" href="{% url 'orders:my_orders' %}">Pesanan saya</a>
+      </div>
+      {% elif user.role == 'consumer' %}
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <a class="btn btn-primary btn-sm" href="{% url 'orders:sisaku_list' %}">Lihat Sisaku</a>
+        <span class="small text-muted">Barang dari pre-order HOREKA yang dibatalkan dijual di Sisaku.</span>
       </div>
       {% else %}
       <div class="alert alert-info small mb-0">Pemesanan hanya tersedia untuk akun HOREKA.</div>

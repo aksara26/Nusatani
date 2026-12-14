@@ -6,7 +6,7 @@ app_name = "products"
 
 urlpatterns = [
     path("", views.catalog, name="catalog"),
-    path("surplus/", views.catalog, {"surplus_only": True}, name="surplus"),
+    path("surplus/", views.legacy_surplus_redirect, name="surplus"),
     path("saya/", views.my_products, name="my_products"),
     path("tambah/", views.product_create, name="create"),
     path("<int:pk>/", views.product_detail, name="detail"),

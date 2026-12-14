@@ -1,4 +1,4 @@
-"""Katalog produk, marketplace surplus, dan pengelolaan stok petani."""
+"""Katalog produk, pengelolaan stok petani, dan pengalihan Sisaku lama."""
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -22,8 +22,8 @@ def _owned_product(request, pk):
     return product
 
 
-def catalog(request, surplus_only=False):
-    """Daftar produk aktif; `surplus_only` menampilkan marketplace surplus."""
+def catalog(request):
+    """Daftar produk aktif dari petani mitra."""
     if not request.user.is_authenticated:
         messages.info(
             request,
@@ -35,8 +35,6 @@ def catalog(request, surplus_only=False):
     products = Product.objects.select_related("variety", "farmer", "inventory").filter(
         is_active=True
     )
-    if surplus_only:
-        products = products.filter(is_surplus=True)
 
     query = request.GET.get("q", "").strip()
     if query:
@@ -61,12 +59,17 @@ def catalog(request, surplus_only=False):
         "products/catalog.html",
         {
             "products": products.order_by("name"),
-            "surplus_only": surplus_only,
             "query": query,
             "variety_filter": variety,
             "varieties": varieties,
         },
     )
+
+
+@role_required(Role.CONSUMER.value)
+def legacy_surplus_redirect(request):
+    """Alias lama /products/surplus/ diarahkan ke Sisaku konsumen."""
+    return redirect("orders:sisaku_list")
 
 
 @login_required
