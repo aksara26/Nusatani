@@ -75,7 +75,6 @@ ROLE_FEATURE_MENUS = {
             _item("Riwayat Insiden", "incidents:list", "alert-triangle", ("incidents:*",)),
             _item("Sisaku", "products:surplus", "sprout", ("products:surplus",)),
             _item("Pre-order", "orders:preorder_create", "calendar"),
-            _item("Pesan Surplus", "orders:surplus_create", "shopping-bag"),
             _item(
                 "Pesanan Saya",
                 "orders:my_orders",
@@ -90,7 +89,6 @@ ROLE_FEATURE_MENUS = {
         "items": (
             _item("Riwayat Insiden", "incidents:list", "alert-triangle", ("incidents:*",)),
             _item("Sisaku", "products:surplus", "sprout", ("products:surplus",)),
-            _item("Pesan Surplus", "orders:surplus_create", "shopping-bag"),
             _item(
                 "Pesanan Saya",
                 "orders:my_orders",

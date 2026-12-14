@@ -98,7 +98,10 @@ class Order(models.Model):
         verbose_name="Petani",
     )
     order_type = models.CharField(
-        max_length=16, choices=OrderType.choices, default=OrderType.SURPLUS, verbose_name="Jenis pesanan"
+        max_length=16,
+        choices=OrderType.choices,
+        default=OrderType.PREORDER,
+        verbose_name="Jenis pesanan",
     )
     status = models.CharField(
         max_length=32,

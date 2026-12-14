@@ -391,6 +391,21 @@ class GuideAndProfileTests(TestCase):
                     guide, f'href="{reverse(route)}">{label}</a>'
                 )
 
+    def test_buyer_navigation_does_not_offer_surplus_order(self):
+        for role in ("horeca", "consumer"):
+            with self.subTest(role=role):
+                user = User.objects.create_user(
+                    username=f"navigasi-{role}", password="password123", role=role
+                )
+                self.client.force_login(user)
+                dashboard = self.client.get(reverse("accounts:dashboard"))
+                my_orders = self.client.get(reverse("orders:my_orders"))
+                for page in (dashboard, my_orders):
+                    content = page.content.decode()
+                    self.assertNotIn("/orders/surplus/", content)
+                    self.assertNotIn("Pesan Surplus", content)
+                    self.assertNotIn("Beli surplus", content)
+
     def test_authenticated_navigation_marks_current_page(self):
         user = User.objects.create_user(
             username="navigasi", password="password123", role="consumer"

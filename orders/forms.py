@@ -20,14 +20,13 @@ def _apply_bootstrap_styles(form):
 
 
 class OrderForm(forms.Form):
-    """Form pesanan baru; aturan waktu berbeda untuk pre-order dan surplus."""
+    """Form pre-order HOREKA dengan jendela 7–14 hari sebelum kebutuhan."""
 
     product = forms.ModelChoiceField(
         queryset=Product.objects.none(), label="Produk", empty_label="— Pilih produk —"
     )
     quantity = forms.IntegerField(min_value=1, label="Jumlah")
     needed_by = forms.DateField(
-        required=False,
         label="Dibutuhkan pada",
         widget=forms.DateInput(attrs={"type": "date"}),
     )
@@ -37,35 +36,22 @@ class OrderForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 3}),
     )
 
-    def __init__(self, *args, order_type="preorder", **kwargs):
+    def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.order_type = order_type
-        products = Product.objects.select_related("variety", "farmer").filter(is_active=True)
-        if order_type == "surplus":
-            products = products.filter(is_surplus=True, inventory__quantity__gt=0)
-        self.fields["product"].queryset = products
-        self.fields["needed_by"].required = order_type == "preorder"
-        if order_type == "preorder":
-            self.fields["needed_by"].help_text = "Isi 7–14 hari sebelum produk dibutuhkan."
+        self.fields["product"].queryset = Product.objects.select_related(
+            "variety", "farmer"
+        ).filter(is_active=True)
+        self.fields["needed_by"].help_text = "Isi 7–14 hari sebelum produk dibutuhkan."
         _apply_bootstrap_styles(self)
 
     def clean_needed_by(self):
-        needed = self.cleaned_data.get("needed_by")
-        if needed is None:
-            return None
+        needed = self.cleaned_data["needed_by"]
         delta = (needed - timezone.localdate()).days
         if delta < 0:
             raise forms.ValidationError("Tanggal kebutuhan tidak boleh di masa lalu.")
-        if self.order_type == "preorder" and not 7 <= delta <= 14:
+        if not 7 <= delta <= 14:
             raise forms.ValidationError("Pre-order harus dibuat 7–14 hari sebelum kebutuhan.")
         return needed
-
-    def clean_quantity(self):
-        quantity = self.cleaned_data["quantity"]
-        product = self.cleaned_data.get("product")
-        if self.order_type == "surplus" and product and quantity > product.stock:
-            raise forms.ValidationError(f"Stok yang tersedia hanya {product.stock}.")
-        return quantity
 
 
 class OrderStatusForm(forms.Form):

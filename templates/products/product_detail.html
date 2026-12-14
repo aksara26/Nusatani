@@ -70,13 +70,8 @@
         <a class="btn btn-primary btn-sm" href="{% url 'orders:preorder_create' %}">Buat pre-order</a>
         <a class="btn btn-outline-primary btn-sm" href="{% url 'orders:my_orders' %}">Pesanan saya</a>
       </div>
-      {% elif user.role == 'consumer' and product.is_surplus %}
-      <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-primary btn-sm" href="{% url 'orders:surplus_create' %}">Pesan produk surplus</a>
-        <a class="btn btn-outline-primary btn-sm" href="{% url 'orders:my_orders' %}">Pesanan saya</a>
-      </div>
       {% else %}
-      <div class="alert alert-info small mb-0">Pemesanan tersedia untuk akun HOREKA dan konsumen.</div>
+      <div class="alert alert-info small mb-0">Pemesanan hanya tersedia untuk akun HOREKA.</div>
       {% endif %}
     {% endif %}
   </div>

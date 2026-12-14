@@ -83,20 +83,6 @@ class OrderFlowTests(TestCase):
         self.assertEqual(order.payment.status, PaymentStatus.BELUM_DIBAYAR.value)
         self.assertEqual(order.total, Decimal("50000"))
 
-    def test_consumer_buys_surplus_and_stock_decreases(self):
-        """Skenario 6: pembelian surplus tercatat dan stok berkurang."""
-        self.client.login(username="konsumenuji", password="password123")
-        response = self.client.post(
-            reverse("orders:surplus_create"),
-            {"product": self.product.pk, "quantity": 3},
-        )
-        self.assertEqual(response.status_code, 302)
-        order = Order.objects.get()
-        self.assertEqual(order.order_type, OrderType.SURPLUS.value)
-        self.assertEqual(order.items.count(), 1)
-        inventory = Inventory.objects.get(product=self.product)
-        self.assertEqual(inventory.quantity, 7)
-
     def test_preorder_window_is_7_to_14_days(self):
         self.client.login(username="horecauji", password="password123")
         too_soon = (timezone.localdate() + timedelta(days=3)).isoformat()
@@ -130,16 +116,22 @@ class OrderFlowTests(TestCase):
         )
         self.assertNotContains(response, order.order_number)
 
-    def test_surplus_order_cannot_exceed_stock(self):
+    def test_surplus_order_page_is_no_longer_available(self):
+        """Pemesanan surplus sudah dihapus untuk HOREKA dan konsumen."""
         self.client.login(username="konsumenuji", password="password123")
         response = self.client.post(
-            reverse("orders:surplus_create"),
-            {"product": self.product.pk, "quantity": 99},
+            "/orders/surplus/", {"product": self.product.pk, "quantity": 3}
         )
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Stok yang tersedia")
+        self.assertEqual(response.status_code, 404)
         self.assertFalse(Order.objects.exists())
         self.assertEqual(Inventory.objects.get(product=self.product).quantity, 10)
+
+    def test_consumer_product_detail_has_no_surplus_order_button(self):
+        self.client.login(username="konsumenuji", password="password123")
+        response = self.client.get(reverse("products:detail", args=[self.product.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "/orders/surplus/")
+        self.assertContains(response, "Pemesanan hanya tersedia untuk akun HOREKA.")
 
     def test_farmer_cannot_jump_status_to_shipping(self):
         order = self.make_order()
@@ -253,14 +245,15 @@ class OrderFlowTests(TestCase):
         self.assertContains(response, "Perbaiki &amp; mulai produksi lagi")
 
     def test_buyer_can_cancel_before_production_and_stock_is_restored(self):
-        self.client.login(username="konsumenuji", password="password123")
-        self.client.post(
-            reverse("orders:surplus_create"),
-            {"product": self.product.pk, "quantity": 3},
+        """Riwayat pesanan surplus lama tetap mengembalikan stok saat dibatalkan."""
+        order = self.make_order(
+            buyer=self.consumer, order_type=OrderType.SURPLUS.value
         )
-        order = Order.objects.get()
-        self.assertEqual(Inventory.objects.get(product=self.product).quantity, 7)
+        inventory = Inventory.objects.get(product=self.product)
+        inventory.quantity = 8
+        inventory.save(update_fields=["quantity"])
 
+        self.client.login(username="konsumenuji", password="password123")
         response = self.client.post(reverse("orders:buyer_cancel", args=[order.pk]))
         self.assertEqual(response.status_code, 302)
         order.refresh_from_db()

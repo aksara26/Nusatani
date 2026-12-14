@@ -437,7 +437,6 @@ def _buyer_dashboard(user, is_horeca):
         actions.append({"label": "Buat pre-order", "url": reverse("orders:preorder_create"), "icon": "calendar", "style": "orange"})
     actions.extend(
         [
-            {"label": "Produk surplus", "url": reverse("orders:surplus_create"), "icon": "sprout", "style": "outline"},
             {"label": "Pesanan saya", "url": reverse("orders:my_orders"), "icon": "package", "style": "outline"},
             {"label": "Pengiriman", "url": reverse("deliveries:list"), "icon": "truck", "style": "outline"},
         ]

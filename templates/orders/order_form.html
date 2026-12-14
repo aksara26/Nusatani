@@ -8,7 +8,6 @@
     <div class="card">
       <div class="card-body p-4 p-md-5">
         <h1 class="h4 mb-1">{{ title }}</h1>
-        {% if order_type == 'preorder' %}
         <div class="alert alert-info small" role="note">
           <strong>Aturan pre-order:</strong> ajukan <strong>7–14 hari</strong> sebelum tanggal kebutuhan.
           Stok pre-order <strong>tidak direservasi</strong>; petani baru memproduksi setelah pesanan
@@ -18,11 +17,6 @@
           Pre-order dipakai untuk kebutuhan terjadwal. Isi tanggal kebutuhan dengan tepat agar petani
           punya waktu produksi yang cukup.
         </p>
-        {% else %}
-        <p class="small text-muted mb-4">
-          Produk surplus diambil dari stok yang tersedia. Stok akan berkurang saat pesanan dicatat.
-        </p>
-        {% endif %}
 
         {% if form.non_field_errors %}
           <div class="alert alert-danger" role="alert">
@@ -50,11 +44,7 @@
           {% endfor %}
           <div class="d-flex flex-wrap gap-2 mt-4">
             <button type="submit" class="btn btn-primary">Kirim pesanan</button>
-            {% if order_type == 'preorder' %}
-              <a class="btn btn-outline-primary" href="{% url 'orders:my_orders' %}">Batal</a>
-            {% else %}
-              <a class="btn btn-outline-primary" href="{% url 'products:surplus' %}">Batal</a>
-            {% endif %}
+            <a class="btn btn-outline-primary" href="{% url 'orders:my_orders' %}">Batal</a>
           </div>
         </form>
       </div>

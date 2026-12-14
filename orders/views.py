@@ -131,57 +131,48 @@ def _restore_surplus_stock(order):
             inventory.save(update_fields=["quantity"])
 
 
-def _create_order(request, order_type):
+@role_required(Role.HORECA.value)
+def preorder_create(request):
+    """HOREKA membuat pre-order 7–14 hari sebelum tanggal kebutuhan.
+
+    Pemesanan surplus untuk HOREKA dan konsumen sudah dihapus; produk surplus
+    hanya tampil sebagai katalog Sisaku. Data pesanan surplus lama tetap
+    dipertahankan untuk riwayat.
+    """
     if request.method == "POST":
-        form = OrderForm(request.POST, order_type=order_type)
+        form = OrderForm(request.POST)
         if form.is_valid():
             product = form.cleaned_data["product"]
             quantity = form.cleaned_data["quantity"]
-            inventory = Inventory.objects.filter(product=product).first()
-            if order_type == OrderType.SURPLUS.value and (
-                not inventory or inventory.quantity < quantity
-            ):
-                form.add_error("quantity", "Stok tidak mencukupi. Silakan kurangi jumlah.")
-            else:
-                with transaction.atomic():
-                    if order_type == OrderType.SURPLUS.value:
-                        inventory.quantity -= quantity
-                        inventory.save(update_fields=["quantity"])
-                    order = Order.objects.create(
-                        buyer=request.user,
-                        farmer=product.farmer,
-                        order_type=order_type,
-                        needed_by=form.cleaned_data["needed_by"],
-                        notes=form.cleaned_data["notes"],
-                    )
-                    OrderItem.objects.create(
-                        order=order,
-                        product=product,
-                        quantity=quantity,
-                        unit_price=product.price,
-                    )
-                    PaymentRecord.objects.create(order=order)
-                messages.success(request, "Pesanan berhasil dicatat.")
-                return redirect("orders:detail", pk=order.pk)
+            with transaction.atomic():
+                order = Order.objects.create(
+                    buyer=request.user,
+                    farmer=product.farmer,
+                    order_type=OrderType.PREORDER.value,
+                    needed_by=form.cleaned_data["needed_by"],
+                    notes=form.cleaned_data["notes"],
+                )
+                OrderItem.objects.create(
+                    order=order,
+                    product=product,
+                    quantity=quantity,
+                    unit_price=product.price,
+                )
+                PaymentRecord.objects.create(order=order)
+            messages.success(request, "Pesanan berhasil dicatat.")
+            return redirect("orders:detail", pk=order.pk)
     else:
-        form = OrderForm(order_type=order_type)
+        form = OrderForm()
 
-    title = "Buat Pre-order" if order_type == OrderType.PREORDER.value else "Pesan Produk Surplus"
     return render(
         request,
         "orders/order_form.html",
-        {"form": form, "title": title, "order_type": order_type},
+        {
+            "form": form,
+            "title": "Buat Pre-order",
+            "order_type": OrderType.PREORDER.value,
+        },
     )
-
-
-@role_required(Role.HORECA.value)
-def preorder_create(request):
-    return _create_order(request, OrderType.PREORDER.value)
-
-
-@role_required(Role.HORECA.value, Role.CONSUMER.value)
-def surplus_create(request):
-    return _create_order(request, OrderType.SURPLUS.value)
 
 
 def _filter_orders(request, orders):

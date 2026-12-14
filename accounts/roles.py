@@ -94,13 +94,13 @@ ROLE_DASHBOARDS = {
         "label": "Dashboard Konsumen",
         "subtitle": "Microgreens segar langsung dari petani.",
         "description": (
-            "Jelajahi produk yang tersedia dan produk surplus petani, lakukan pemesanan, "
-            "lalu pantau status sampai pesanan diterima."
+            "Jelajahi katalog produk dan produk surplus petani, lalu pantau status "
+            "pesanan Anda sampai diterima."
         ),
         "focus_areas": [
             {
                 "title": "Produk tersedia",
-                "body": "Pilih produk sesuai stok yang tercatat di marketplace.",
+                "body": "Lihat produk sesuai stok yang tercatat di marketplace.",
                 "url": reverse_lazy("products:catalog"),
                 "icon": "layout-dashboard",
             },
@@ -405,17 +405,14 @@ ROLE_GUIDES = {
         "label": Role.CONSUMER.label,
         "demo_username": "konsumen1",
         "is_amber": True,
-        "summary": "Beli microgreens segar, termasuk produk surplus petani.",
+        "summary": "Jelajahi microgreens segar dan produk surplus petani.",
         "steps": [
             _guide_html(
                 "Buka {} atau {} untuk melihat produk.",
                 _guide_link("products:catalog", "Katalog"),
                 _guide_link("products:surplus", "Sisaku"),
             ),
-            _guide_html(
-                "Pilih {} yang masih tersedia lalu pesan.",
-                _guide_link("products:surplus", "produk surplus"),
-            ),
+            "Sisaku menampilkan kelebihan panen petani; pemesanan dilakukan lewat akun HOREKA.",
             "Pantau status pesanan dan pengiriman simulasi.",
             _guide_html(
                 "Riwayat pembelian ada di menu {}.",
