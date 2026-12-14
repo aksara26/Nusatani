@@ -98,7 +98,16 @@ class NusaTaniLoginView(LoginView):
 
 
 class NusaTaniLogoutView(LogoutView):
+    """Logout hanya lewat POST; GET menampilkan halaman konfirmasi."""
+
     next_page = reverse_lazy("accounts:login")
+    http_method_names = ["get", "post", "options"]
+
+    def get(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            messages.info(request, "Anda belum masuk atau sudah keluar dari akun.")
+            return redirect("accounts:login")
+        return render(request, "accounts/logout_confirm.html")
 
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)

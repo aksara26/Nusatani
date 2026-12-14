@@ -8,7 +8,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -633,3 +633,59 @@ class ProductionHardeningTests(TestCase):
         self.assertContains(response, "vendor/bootstrap/bootstrap.min.css")
         self.assertContains(response, "vendor/bootstrap/bootstrap.bundle.min.js")
         self.assertNotContains(response, "cdn.jsdelivr.net")
+
+    def test_get_logout_shows_confirmation_without_ending_session(self):
+        call_command("seed_demo_users", verbosity=0)
+        self.client.login(username="petani1", password="password123")
+
+        response = self.client.get(reverse("accounts:logout"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Keluar dari akun?")
+        self.assertContains(response, 'action="/accounts/logout/"')
+        self.assertContains(response, "csrfmiddlewaretoken")
+        self.assertIn("_auth_user_id", self.client.session)
+
+        logged_out = self.client.post(reverse("accounts:logout"))
+        self.assertRedirects(logged_out, reverse("accounts:login"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_anonymous_get_logout_redirects_to_login(self):
+        response = self.client.get(reverse("accounts:logout"))
+        self.assertRedirects(response, reverse("accounts:login"))
+
+    def test_favicon_routes_redirect_to_static_assets(self):
+        ico = self.client.get("/favicon.ico")
+        png = self.client.get("/favicon.png")
+        self.assertEqual(ico.status_code, 302)
+        self.assertEqual(png.status_code, 302)
+        self.assertIn("favicon", ico.url)
+        self.assertIn("favicon-32", png.url)
+
+    def test_csrf_failure_page_asks_user_to_reload(self):
+        client = Client(enforce_csrf_checks=True)
+        response = client.post(
+            reverse("accounts:demo_login"), {"role": "farmer"}
+        )
+        self.assertContains(
+            response, "Sesi formulir kedaluwarsa", status_code=403
+        )
+        self.assertContains(response, "Muat ulang halaman login", status_code=403)
+
+    def test_csrf_origins_fallback_from_allowed_hosts(self):
+        from config.settings import _default_csrf_origins
+
+        origins = _default_csrf_origins(
+            [
+                "contoh.pythonanywhere.com",
+                "localhost",
+                "127.0.0.1",
+                "*.example.com",
+                ".example.org",
+            ]
+        )
+        self.assertIn("https://contoh.pythonanywhere.com", origins)
+        self.assertIn("https://localhost", origins)
+        self.assertIn("http://localhost", origins)
+        self.assertIn("https://127.0.0.1", origins)
+        self.assertNotIn("https://*.example.com", origins)
+        self.assertNotIn("https://.example.org", origins)

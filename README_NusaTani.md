@@ -805,13 +805,22 @@ Jika Render tetap meminta kartu pada paket Free, **PythonAnywhere Beginner** dap
 3. Salin `.env.pythonanywhere.example` menjadi `.env`, lalu ganti `<username>` dengan username PythonAnywhere Anda. `SECURE_SSL_REDIRECT` dibiarkan `False` karena HTTPS diurus PythonAnywhere.
 4. Di tab **Web**, pilih **Add a new web app → Manual configuration → Python 3.12** (3.13 juga didukung).
 5. Isi **Source code** dan **Working directory** dengan `/home/<username>/Nusatani`, serta **Virtualenv** dengan `/home/<username>/Nusatani/.venv`.
-6. Salin isi `deploy/pythonanywhere_wsgi.py` ke `/var/www/<username>_pythonanywhere_com_wsgi.py`, lalu ganti `<username>` pada variabel `path`.
+6. Salin isi `deploy/pythonanywhere_wsgi.py` ke `/var/www/<username>_pythonanywhere_com_wsgi.py`, lalu ganti `<username>` pada variabel `path`. Template WSGI terbaru juga menambahkan site-packages `.venv` secara otomatis bila kolom Virtualenv di tab Web belum diisi.
 7. Tambahkan mapping **Static files**: URL `/static/` → `/home/<username>/Nusatani/staticfiles` dan URL `/media/` → `/home/<username>/Nusatani/media`.
 8. Aktifkan **Force HTTPS**, lalu klik **Reload**.
 9. Setelah `.env` berisi `SECRET_KEY` yang kuat dan `DEMO_LOGIN_ENABLED=True`, jalankan `python manage.py reset_demo --yes` lalu `python manage.py check_demo` untuk memeriksa data dan halaman demo.
 10. Verifikasi `https://<username>.pythonanywhere.com/health/` menampilkan `{"status":"ok","database":"ok"}`, lalu uji login sesuai Skenario 1–3.
 
 Catatan: `build.sh` tidak dipakai pada jalur PythonAnywhere. Web app gratis kedaluwarsa setelah sekitar satu bulan; perpanjang melalui tombol **Run until ...** di tab Web.
+
+#### Jika muncul error di log WSGI
+
+- **`ModuleNotFoundError`** (misalnya `dj_database_url`): pastikan **Virtualenv** di tab Web berisi `/home/<username>/Nusatani/.venv`, atau pakai template WSGI terbaru yang menambahkan `.venv` otomatis. Setelah mengubah WSGI/Virtualenv, klik **Reload**.
+- **`Invalid HTTP_HOST header`**: isi `ALLOWED_HOSTS=<username>.pythonanywhere.com` di `.env`, lalu **Reload**. Environment variable hanya dibaca saat proses web dimulai.
+- **`CSRF token from POST incorrect`**: token CSRF lama masih dipakai dari tab/halaman sebelumnya. Muat ulang halaman login sebelum menekan tombol demo, dan hindari berpindah peran di beberapa tab sekaligus. Untuk demo multi-peran, gunakan profil Chrome terpisah atau jendela incognito. `CSRF_TRUSTED_ORIGINS` kini otomatis diturunkan dari `ALLOWED_HOSTS` bila env kosong.
+- **`Method Not Allowed (GET): /accounts/logout/`**: membuka `/accounts/logout/` lewat alamat langsung kini menampilkan halaman konfirmasi. Logout tetap hanya terjadi lewat tombol POST.
+- **`Not Found: /favicon.ico` atau `/favicon.png`**: sudah diarahkan ke aset statis proyek.
+- **`OSError: write error`**: biasanya koneksi browser terputus saat request berjalan, bukan kesalahan aplikasi.
 
 ---
 

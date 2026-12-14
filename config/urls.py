@@ -6,11 +6,14 @@ from django.views.generic import TemplateView
 
 from accounts.views import home
 from config.health import health, status_page
+from config.views import favicon_ico, favicon_png
 
 urlpatterns = [
     path("", home, name="home"),
     path("health/", health, name="health"),
     path("status/", status_page, name="status"),
+    path("favicon.ico", favicon_ico, name="favicon_ico"),
+    path("favicon.png", favicon_png, name="favicon_png"),
     path(
         "kredit-gambar/",
         TemplateView.as_view(template_name="image_credits.html"),

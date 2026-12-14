@@ -7,7 +7,6 @@ environment variable. File `.env` hanya dipakai untuk pengembangan lokal.
 import os
 from pathlib import Path
 
-import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -28,7 +27,25 @@ SECRET_KEY = os.environ.get(
 )
 DEBUG = _env_bool("DEBUG", True)
 ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")
-CSRF_TRUSTED_ORIGINS = _env_list("CSRF_TRUSTED_ORIGINS")
+
+
+def _default_csrf_origins(hosts):
+    """Turunkan origin CSRF dari ALLOWED_HOSTS agar produksi tidak mudah 403."""
+    origins = []
+    for host in hosts:
+        if not host or "*" in host or host.startswith("."):
+            continue
+        origins.append(f"https://{host}")
+        if host.startswith(("localhost", "127.0.0.1", "[::1]")):
+            origins.append(f"http://{host}")
+    return origins
+
+
+# Env eksplisit menang. Jika kosong, origin HTTPS dibangun dari ALLOWED_HOSTS
+# supaya deployment baru tidak gagal CSRF hanya karena lupa satu variabel.
+CSRF_TRUSTED_ORIGINS = _env_list("CSRF_TRUSTED_ORIGINS") or _default_csrf_origins(
+    ALLOWED_HOSTS
+)
 
 # PythonAnywhere tidak memakai SECURE_SSL_REDIRECT karena HTTPS ditangani platform,
 # tetapi secret key bawaan tidak boleh sampai terpakai di alamat publik.
@@ -94,6 +111,15 @@ ASGI_APPLICATION = "config.asgi.application"
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
 if DATABASE_URL:
+    # Import ditunda agar deploy yang memakai SQLite tidak gagal hanya karena
+    # paket opsional ini belum terpasang di environment WSGI.
+    try:
+        import dj_database_url
+    except ModuleNotFoundError as exc:
+        raise ImproperlyConfigured(
+            "DATABASE_URL diisi tetapi paket dj-database-url belum terpasang. "
+            "Aktifkan virtualenv proyek atau jalankan `pip install -r requirements.txt`."
+        ) from exc
     DATABASES = {
         "default": dj_database_url.parse(DATABASE_URL, conn_max_age=600),
     }
@@ -164,13 +190,17 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
 SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS > 0
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
-SESSION_COOKIE_SECURE = not DEBUG
-CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", not DEBUG)
+CSRF_COOKIE_SECURE = _env_bool("CSRF_COOKIE_SECURE", not DEBUG)
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_REFERRER_POLICY = "same-origin"
 SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+
+# Halaman 403 yang menjelaskan token CSRF kedaluwarsa, bukan sekadar
+# "CSRF verification failed".
+CSRF_FAILURE_VIEW = "config.views.csrf_failure"
 
 # Demo login - bisa dimatikan via env var untuk produksi. Default mengikuti
 # DEBUG agar deployment yang lupa mengisi env tidak membuka login demo.
